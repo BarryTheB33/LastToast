@@ -1,0 +1,16 @@
+// Trys žaidėjai, du snaiperiai. node server.mjs 8099; node test/duo.cjs <aplankas>
+const { chromium } = require('playwright'); const out = process.argv[2]; (async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), err = [];
+  const page = async n => { const c = await b.newContext({ viewport: { width: 900, height: 560 } }); await c.addInitScript(n => localStorage.setItem('tostas.set', JSON.stringify({ q: 0, m: 0, f: 0, sens: 50, name: n })), n); const p = await c.newPage(); p.on('pageerror', e => err.push(n + ': ' + e.message)); await p.goto('http://localhost:8099/'); await p.waitForSelector('#nick', { timeout: 40000 }); return p; };
+  const go = (p, a) => p.evaluate(a => document.querySelector(a).click(), a), st = (p, s) => p.waitForFunction(s => { const b = document.querySelector('[data-a=skip]:not([disabled]), #repk:not([disabled])'); if (G.S.st !== s && b && s !== 'brief' && s !== 'replay') b.click(); return G.S.st === s; }, s, { timeout: 40000, polling: 100 }), role = p => p.evaluate(() => G.S.role);
+  const [a, c, d] = await Promise.all(['Ona', 'Jonas', 'Rasa'].map(page)), all = [a, c, d]; await go(a, '[data-a=create]'); await a.waitForSelector('.code'); const code = (await a.textContent('.code')).trim();
+  for (const [i, p] of [c, d].entries()) { await p.fill('#jcode', code); await go(p, '#jf button'); await a.waitForFunction(n => document.querySelectorAll('.ppl li').length === n, i + 2); }
+  await go(a, '[data-k=duo][data-v="1"]'); await a.waitForTimeout(400); console.log('kambarys', await a.evaluate(() => [...document.querySelectorAll('.ppl b')].map(b => b.textContent).join())); if (out) await a.screenshot({ path: out + '/duo-lob.png' });
+  await go(a, '[data-a=start]'); await Promise.all(all.map(p => st(p, 'play'))); const R = await Promise.all(all.map(role)); console.log('rolės', R.join()); await a.waitForTimeout(1200);
+  console.log('du spinduliai', await a.evaluate(() => [G.view.laser.visible, G.view.las2.visible, !!G.S.aim2].join())); if (out) await a.screenshot({ path: out + '/duo.png' });
+  await d.evaluate(() => { const g = G.S.p.id; G.view.lookAtPoint(...(r => [r.x, 1.3, r.z])(G.view.people[g].root.position)); }); await d.waitForTimeout(400); await d.evaluate(() => { const L = G.S.party.looks, f = code => dispatchEvent(new KeyboardEvent('keydown', { code })); G.view.pick = () => ({ id: G.S.p.id, p: { x: 0, y: 1, z: 0 } }); f('Space'); f('Enter'); });
+  await Promise.all(all.map(p => st(p, 'end'))); console.log('antras nušovė', await a.evaluate(() => [G.S.over.how, Object.values(G.S.m.sc).join('/')].join()), await d.textContent('#screen .score')); if (out) await d.screenshot({ path: out + '/duo-end.png' });
+  await go(a, '[data-a=next]'); await a.waitForFunction(() => G.S.st === 'brief'); await Promise.all(all.map(p => st(p, 'play'))); console.log('kitas raundas', (await Promise.all(all.map(role))).join());
+  // vienas snaiperis dingsta – kitas tęsia, laikas nestoja
+  const sn = await Promise.all(all.map(role)), i = sn.lastIndexOf('sniper'); await all[i].context().close(); await a.waitForTimeout(3500); console.log('vienam išėjus tęsiama', await a.evaluate(() => [!G.S.away, G.S.st, document.getElementById('link').hidden].join())); console.log('klaidos', err); await b.close();
+})();

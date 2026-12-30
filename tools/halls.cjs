@@ -1,0 +1,7 @@
+// Salių nuotraukos pasirinkimo ekranui. Paleidimas: node server.mjs 8099; node tools/halls.cjs 0,1,2
+const { chromium } = require('playwright'); (async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 640, height: 400 } }); p.on('pageerror', e => console.log(e.message)); await p.goto('http://localhost:8099/'); await p.waitForSelector('#nick', { timeout: 60000 });
+  await p.evaluate(() => { for (const e of [...document.body.children]) if (e.id !== 'cv') e.style.visibility = 'hidden'; const v = G.view; v.adapt = () => { }; v.advance = () => { }; window.__fr = v.frame.bind(v); v.frame = () => { }; v.q = 2; });
+  for (const i of process.argv[2].split(',')) { const id = await p.evaluate(i => { const v = G.view, s = new G.Sim(21 + i, { ...G.DEFAULT_CFG, map: i, guests: 18 }, { priv: 5, aiSpy: 1 }); v.load(s); v.r.shadowMap.enabled = true; for (let k = 0; k < 700; k++) { s.tick(1 / 30); if (k % 3 === 0) { v.push(s.snap(true)); Object.getPrototypeOf(v).advance.call(v, .1, 0); } } v.mode = 'orbit'; const m = s.map; Object.assign(v.orb, { auto: 0, follow: -1, x: 0, y: 1.0, z: -m.d * .12, d: Math.max(m.w * .82, 8.6), yaw: .32, pitch: .36 }); window.__fr(.03); window.__fr(.03); return m.id; }, +i); await p.waitForTimeout(200); await p.evaluate(() => window.__fr(.01)); await p.screenshot({ path: `${__dirname}/../img/${id}.jpg`, type: 'jpeg', quality: 84 }); }
+  await b.close();
+})();

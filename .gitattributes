@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Leidimo failų baitai turi likti tikslūs: žaidimas tikrina jų dydį
+leidimas/* -text

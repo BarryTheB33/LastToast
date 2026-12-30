@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<title>Paskutinis tostas</title>
+<meta name="claude:search" content="Šnipo ir snaiperio žaidimas dviem: vienas slepiasi tarp vakarėlio svečių ir vykdo slaptas misijas, kitas stebi pro langą ir turi vieną šūvį. 3D art deco salė naktį, žaidimas prieš draugą kambario kodu arba prieš kompiuterį, raundo įrašo peržiūra. Asymmetric spy versus sniper social deduction game, similar in genre to SpyParty.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Outfit:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="tags"></div>
+<div id="scope" hidden><svg viewBox="-100 -100 200 200" aria-hidden="true"><defs><radialGradient id="ln"><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#0b0408" stop-opacity=".78"/></radialGradient></defs><circle r="100" fill="url(#ln)"/><g stroke="#120509" fill="none"><path d="M-95 0H-26M26 0H95M0 -95V-26M0 26V95" stroke-width="2.600"/><path d="M-26 0H-5M5 0H26M0 -26V-5M0 5V26" stroke-width=".8"/><path d="M-10 -1.500v3M-15 -1.500v3M-20 -1.500v3M10 -1.500v3M15 -1.500v3M20 -1.500v3M-1.500 10h3M-1.500 15h3M-1.500 20h3M-2.500 32h5M-2.500 40h5M-2.500 48h5" stroke-width=".7"/><circle r="99" stroke-width="3"/><circle r="96" stroke="#c98e2c" stroke-width="1.400"/></g><circle r="1.100" fill="#ff3b30"/></svg></div>
+<div id="cross" hidden><svg viewBox="-19 -19 38 38" aria-hidden="true"><path d="M-17 0h9M8 0h9M0 -17v9M0 8v9" stroke="#170711" stroke-width="5" stroke-linecap="round"/><path d="M-17 0h9M8 0h9M0 -17v9M0 8v9" stroke="#fff6df" stroke-width="2.200" stroke-linecap="round"/><circle r="2.600" fill="#ff3b30" stroke="#170711" stroke-width="1.200"/></svg><b id="aimname"></b></div>
+<div id="hud" hidden>
+  <div id="clock"><i id="dial"></i><div><span id="clk">3:30</span><small id="clkl"></small></div><p id="pass" role="status" hidden></p><div id="veil" hidden><span id="veilt"></span><b id="veils"></b><i><u></u></i></div></div>
+  <div id="left"></div>
+  <div id="coach" hidden></div>
+  <div id="log" aria-live="polite"></div>
+  <div id="acts"></div>
+  <div id="doss"></div>
+  <div id="mymk" hidden><b>Jūsų</b></div>
+  <div id="crew" hidden><div class="cw"><img alt=""><p><small>Jūsų svečias</small><b></b></p></div><div class="co"></div><i><u></u></i></div>
+  <div id="pad" hidden><button id="pl" aria-label="Slinkti į kairę"></button><button id="pr" aria-label="Slinkti į dešinę"></button></div>
+  <div id="gun" hidden><button id="bm" aria-label="Žymėti svečią"></button><button id="bz" aria-label="Priartinti"></button><button id="bf" class="fire" aria-label="Šauti"></button></div>
+  <div id="hint"></div>
+  <div id="zm"><button id="zo" aria-label="Atitolinti"></button><button id="zi" aria-label="Priartinti"></button></div>
+  <button id="grab" class="btn go" hidden></button>
+  <button id="bmenu" aria-label="Meniu"></button>
+</div>
+<div id="test" hidden><p id="tn"></p><svg viewBox="0 0 240 130" aria-hidden="true"><path d="M24 118A96 96 0 0 1 216 118" stroke="#170711" stroke-width="31"/><path d="M24 118A96 96 0 0 1 216 118" stroke="#c23a34" stroke-width="25"/><path id="tg" pathLength="100" d="M24 118A96 96 0 0 1 216 118" stroke="#fdf0d5" stroke-width="25"/><path id="tp" pathLength="100" d="M24 118A96 96 0 0 1 216 118" stroke="#36a86a" stroke-width="25"/><g id="tm"><path d="M120 118V14" stroke="#170711" stroke-width="9" stroke-linecap="round"/><path d="M120 118V14" stroke="#f3c25c" stroke-width="4.500" stroke-linecap="round"/></g><circle cx="120" cy="118" r="11" fill="#f3c25c" stroke="#170711" stroke-width="3"/></svg><small>Sustabdykite rodyklę žalioje zonoje</small></div>
+<div id="mini" hidden role="dialog" aria-labelledby="mn"><header><p id="mn"></p><button id="mx" aria-label="Mesti užduotį">Mesti</button></header><canvas id="mcv"></canvas><div id="mt"><i></i></div></div>
+<div id="joy" hidden><i></i></div>
+<div id="flash"></div>
+<main id="screen"><section id="load"><h1>Paskutinis tostas</h1><p>Ruošiama salė…</p><div class="spin"></div></section></main>
+<div id="link" role="alert" hidden></div>
+<div id="toast" role="status"></div>
+<div id="cnt" role="status" hidden><b id="cntn"></b><span id="cntt"></span><button id="cntx" class="btn">Atšaukti</button></div>
+<script>
+// Jei kuris failas neįsikelia, žaidėjas mato mygtuką, o ne amžiną laukimą
+window.nostart = function () { var l = document.getElementById('load'); if (window.booted || !l) return; l.innerHTML = '<h1>Paskutinis tostas</h1><p>Nepavyko paleisti žaidimo. Patikrinkite ryšį ir bandykite dar kartą.</p><button class="btn go" onclick="location.reload()">Bandyti dar kartą</button>'; };
+addEventListener('error', function (e) { if (!window.booted && (e.target && e.target.tagName === 'SCRIPT' || e.error)) setTimeout(window.nostart, 1500); }, true); setTimeout(function () { window.nostart(); }, 45000);
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/layouts.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/people.js"></script>
+<script src="js/models.js"></script>
+<script src="js/post.js"></script>
+<script src="js/world.js"></script>
+<script src="js/pass.js"></script>
+<script src="js/view.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/mini.js"></script>
+<script src="js/net.js"></script>
+<script src="js/upd.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

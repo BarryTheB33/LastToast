@@ -1,0 +1,20 @@
+// Kiekvienos užduoties pabandymas nuo pradžios iki galo tik spaudžiant tai, ką siūlo nurodymas: node test/try.cjs <nuo> <iki> [aplankas]
+const { chromium, devices } = require('playwright'), auto = require('./auto.js'); (async () => {
+  const [a, z, out] = process.argv.slice(2), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errs = [];
+  const c = await b.newContext(out === 'tel' ? devices['iPhone 13 landscape'] : { viewport: { width: 1000, height: 620 } }); await c.addInitScript(() => localStorage.setItem('tostas.set', JSON.stringify({ q: 0, m: 0, f: 0, sens: 50, name: 'T' }))); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto('http://localhost:8099/'); await p.waitForSelector('#nick', { timeout: 40000 });
+  await p.evaluate(auto); await p.click('[data-a=help]'); const ks = (await p.evaluate(() => [...document.querySelectorAll('[data-try]')].map(b => b.dataset.try))).slice(+a, +z);
+  for (const k of ks) {
+    await p.evaluate(k => document.querySelector(`[data-try=${k}]`).click(), k); const st0 = Date.now(); let r = null, last = '', seen = []; await p.waitForFunction(() => G.S.p && G.view.cur, null, { timeout: 30000 }); await p.waitForTimeout(900); const vis = await p.evaluate(() => { const H = [...document.querySelectorAll('#tags button.need')]; return H.length ? H.filter(b => { const r = b.getBoundingClientRect(); return b.style.visibility !== 'hidden' && r.left > -5 && r.right < innerWidth + 5 && r.top > 0 && r.bottom < innerHeight; }).length + '/' + H.length : '-'; }); const start = await p.evaluate(() => G.S.party.map.places[G.S.p.pl].t);
+    while (Date.now() - st0 < 45000) {
+      r = await p.evaluate(() => { const t = document.getElementById('pct').textContent, P = G.S.p, pr = G.prac(); if (pr.done) return { done: 1, t }; if (G.mini.on) { window.__mg = (window.__mg || 0) + 1; return { t }; } if (!document.getElementById('test').hidden) return { t, test: 1 };
+        const m = t.match(/Apačioje spauskite „(.+)“/), click = q => q && q.click(), tags = [...document.querySelectorAll('#tags button')], pls = G.S.party.map.places; if (m) { click([...document.querySelectorAll('#acts button')].find(x => x.textContent.includes(m[1]))); return { t }; }
+        if (/Padėkite šią/.test(t)) { click(document.querySelector('#acts [data-i=put]')); window.__sl = 1; return { t }; }
+        if (/geltoną žymą|žymą/.test(t) && P.pl < 0 || /geltoną žymą|knygų lentynos žymą/.test(t)) click(tags.find((x, i) => x.classList.contains('need') && P.u[i] !== '0'));
+        if (window.__sl && /Paimti statul/.test(t)) window.__sl = 0; return { t }; });
+      if (r.t !== last) { last = r.t; seen.push(r.t); } if (r.done) break; if (r.test) { await p.evaluate(() => new Promise(q => { const f = () => { const m = document.getElementById('tm').style.transform.match(/rotate\((-?[\d.]+)/), g = document.getElementById('tg').style, x = (parseFloat(m && m[1]) + 90) / 180, c0 = -parseFloat(g.strokeDashoffset) / 100, w = parseFloat(g.strokeDasharray) / 100; if (document.getElementById('test').hidden) return q(); if (x > c0 + w * .3 && x < c0 + w * .8) { document.getElementById('test').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); q(); } else requestAnimationFrame(f); }; f(); })); } else await p.waitForTimeout(220);
+    }
+    console.log(r.done ? 'OK ' : 'BLOGAI', k, 'minižaidimo kadrų', await p.evaluate(() => { const n = window.__mg || 0; window.__mg = 0; return n; }), Math.round((Date.now() - st0) / 1000) + ' s', 'pradžia:', start, 'matoma tikslo žymų', vis, r.done ? '' : seen.join(' > ')); if (out) { await p.waitForTimeout(400); await p.screenshot({ path: `${require("os").tmpdir()}/t-${out}-${k}.png` }); }
+    await p.click('[data-p=exit]'); await p.waitForSelector('[data-try]');
+  }
+  console.log('klaidos', errs.slice(0, 5)); await b.close();
+})().catch(e => { console.log('KRITO', e.message.slice(0, 500)); process.exit(1); });

@@ -1,0 +1,2 @@
+Kūnų formos sukurtos pagal MakeHuman bazinį tinklelį ir formas (www.makehumancommunity.org), licencija CC0 1.0.
+Drabužiai, šukuosenos, tekstūros ir visa kita sukurta šiam žaidimui (tools/people).

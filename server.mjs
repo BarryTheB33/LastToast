@@ -1,0 +1,19 @@
+// Savarankiškas paleidimas be jokių priklausomybių: node server.mjs [prievadas]
+// Tik perduoda žinutes – visą žaidimą skaičiuoja kambario kūrėjo naršyklė.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
+const dir = path.dirname(fileURLToPath(import.meta.url)), port = +process.argv[2] || 8080, types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg' };
+const rooms = new Map();
+const srv = http.createServer((q, s) => { let p; try { p = path.normalize(decodeURIComponent(q.url.split('?')[0])); } catch { s.writeHead(400).end(); return; } if (p === '/' || p === '\\') p = '/index.html'; const f = path.join(dir, p); if (!f.startsWith(dir + path.sep) || !types[path.extname(f)]) { s.writeHead(404).end(); return; } fs.readFile(f, (e, d) => e ? s.writeHead(404).end() : s.writeHead(200, { 'content-type': types[path.extname(f)], 'cache-control': 'no-cache' }).end(d)); });
+srv.on('upgrade', (q, so) => {
+  const key = q.headers['sec-websocket-key']; if (!key || q.url !== '/ws') return so.destroy();
+  so.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n'); so.setNoDelay(true);
+  const me = { id: crypto.randomBytes(6).toString('hex'), d: {}, room: null, so, send(o) { frame(so, 1, Buffer.from(typeof o === 'string' ? o : JSON.stringify(o))); } }; let buf = Buffer.alloc(0);
+  const others = o => { const r = rooms.get(me.room); if (!r) return; const s = JSON.stringify(o); for (const c of r) if (c !== me && c.so.writableLength < 65536) c.send(s); };
+  const leave = () => { const r = rooms.get(me.room); if (r) { others({ bye: me.id }); r.delete(me); if (!r.size) rooms.delete(me.room); } me.room = null; me.d = {}; };
+  so.on('data', d => { buf = Buffer.concat([buf, d]); for (; ;) { if (buf.length < 2) return; let n = buf[1] & 127, o = 2; if (n === 126) { if (buf.length < 4) return; n = buf.readUInt16BE(2); o = 4; } else if (n === 127) return so.destroy(); if (n > 16384 || !(buf[1] & 128)) return so.destroy(); if (buf.length < o + 4 + n) return; const k = buf.subarray(o, o + 4), b = Buffer.from(buf.subarray(o + 4, o + 4 + n)), op = buf[0] & 15; for (let i = 0; i < n; i++) b[i] ^= k[i & 3]; buf = buf.subarray(o + 4 + n); if (op === 8) return so.end(); if (op === 9) { frame(so, 10, b); continue; } if (op === 10) { me.miss = 0; continue; } if (op !== 1) continue; let m; try { m = JSON.parse(b); } catch { continue; }
+    if (typeof m.join === 'string') { leave(); me.room = m.join.slice(0, 20); if (!rooms.has(me.room)) rooms.set(me.room, new Set()); const r = rooms.get(me.room); if (r.size > 15) { me.room = null; continue; } r.add(me); me.send({ id: me.id, all: [...r].map(c => [c.id, c.d]) }); others({ p: [me.id, me.d] }); } else if (m.leave) leave(); else if (m.d && typeof m.d === 'object') { me.d = m.d; others({ p: [me.id, me.d] }); } } });
+  me.miss = 0; const ping = setInterval(() => { if (++me.miss > 2) { so.destroy(); return; } frame(so, 9, Buffer.alloc(0)); }, 5000);
+  so.on('close', () => { clearInterval(ping); leave(); }); so.on('error', () => so.destroy());
+});
+function frame(so, op, b) { const h = b.length < 126 ? Buffer.from([128 | op, b.length]) : b.length < 65536 ? Buffer.from([128 | op, 126, b.length >> 8, b.length & 255]) : null; if (h && so.writable) so.write(Buffer.concat([h, b])); }
+srv.listen(port, () => { console.log('Žaidimas: http://localhost:' + port); for (const a of Object.values(os.networkInterfaces()).flat()) if (a.family === 'IPv4' && !a.internal) console.log('Tame pačiame tinkle: http://' + a.address + ':' + port); });

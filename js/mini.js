@@ -52,6 +52,8 @@
   }
   const filmSp = () => sprite('film', G.mk.film, 46, 60, .4, .25);
 
+  // slaptažodžio ženklai: tie patys minižaidime ir pasiruošimo lange
+  const DR = [(a, b, s) => star(a, b, s, '#f3c25c', 4), (a, b, s) => heart(a, b, s * .8, '#e2362f'), (a, b, s) => { x.beginPath(); x.arc(a, b, s * .95, .6, TAU - .6 + .35); x.arc(a + s * .42, b - s * .02, s * .72, TAU - .95, .95, true); x.closePath(); ink('#8fd0ff', 4); }, (a, b, s) => { x.beginPath(); x.moveTo(a, b - s); x.bezierCurveTo(a + s * 1.35, b, a + s * .75, b + s * .95, a, b + s * .3); x.bezierCurveTo(a - s * .75, b + s * .95, a - s * 1.35, b, a, b - s); x.closePath(); ink('#36a86a', 4); poly([[a - 3, b + s * .3], [a + 3, b + s * .3], [a + s * .35, b + s], [a - s * .35, b + s]], '#36a86a', 4); }];
   const GAMES = {
     // ---- pirštų atspaudai: šepetukas imamas už rankenos, kiekvienas atspaudas nupudruojamas keliais mostais ----
     print(g) {
@@ -112,15 +114,14 @@
     },
     // ---- slaptažodis: pakartoti tris ženklus ----
     pass(g) {
-      const DR = [(a, b, s) => star(a, b, s, '#f3c25c', 4), (a, b, s) => heart(a, b, s * .8, '#e2362f'), (a, b, s) => { x.beginPath(); x.arc(a, b, s * .95, .6, TAU - .6 + .35); x.arc(a + s * .42, b - s * .02, s * .72, TAU - .95, .95, true); x.closePath(); ink('#8fd0ff', 4); }, (a, b, s) => { x.beginPath(); x.moveTo(a, b - s); x.bezierCurveTo(a + s * 1.35, b, a + s * .75, b + s * .95, a, b + s * .3); x.bezierCurveTo(a - s * .75, b + s * .95, a - s * 1.35, b, a, b - s); x.closePath(); ink('#36a86a', 4); poly([[a - 3, b + s * .3], [a + 3, b + s * .3], [a + s * .35, b + s], [a - s * .35, b + s]], '#36a86a', 4); }];
-      const Q = shuf([0, 1, 2, 3]).slice(0, 3), P = shuf([0, 1, 2, 3]), bx = i => 62 + i * 92, ST = .5; let n = 0, hit = -1, ht = 0; const now = () => { const k = g.t % (ST * 3.7) / ST; return k < 3 ? Math.floor(k) : -1; }; // ženklai rodomi ratu, kol užduotis atliekama
+      const Q = g.code || shuf([0, 1, 2, 3]).slice(0, 3), P = shuf([0, 1, 2, 3]), bx = i => 62 + i * 92, ST = .5; let n = 0, hit = -1, ht = 0; const now = () => { const k = g.t % (ST * 3.7) / ST; return k < 3 ? Math.floor(k) : -1; }; // ženklai rodomi ratu, kol užduotis atliekama
       return { hint: 'Paspauskite ženklus rodoma tvarka', par: 3.4, secret: 1, down(a, b) { if (n > 2) return; const i = P.findIndex((q, i) => Math.abs(a - bx(i)) < 44 && b > 178); if (i < 0) return; hit = i; ht = g.t; if (P[i] === Q[n]) { n++; g.snd('sel'); if (n === 3) this.end = g.t; } else { n = 0; g.slip('Ne tas ženklas'); } },
         draw() { bg('#23405e', '#142540'); const i0 = now(); poly([[172, 150], [150, 176], [204, 150]], '#fdf0d5', 5); box(54, 24, 292, 130, 34, '#fdf0d5', 5); x.fillStyle = '#fdf0d5'; x.fillRect(166, 142, 40, 9); for (let i = 0; i < 3; i++) { const cx = 112 + i * 88; box(cx - 36, 52, 72, 74, 14, i < n ? '#bfe8cd' : i0 === i ? '#ffe2a0' : '#ecd7ac', 3.5); if (i0 === i || i < n) DR[Q[i]](cx, 89, 26); } P.forEach((q, i) => { const p = hit === i && g.t - ht < .12 ? 3 : 0; box(bx(i) - 38, 196 + p, 76, 80, 16, '#4b0f22', 4.5); DR[q](bx(i), 236 + p, 25); }); if (n === 3 && g.t - this.end > .1) g.win(); },
-        way() { return n > 2 || g.t < ST * (n + 1) ? null : { p: [[bx(P.indexOf(Q[n])), 236]] }; } };
+        way(f) { return n > 2 || !f && g.t < ST * (n + 1) ? null : { p: [[bx(P.indexOf(Q[n])), 236]] }; } };
     },
     // ---- simpatija: žiedas plaka kartu su širdimi, tris kartus pataikyti, kai jis kerta žalią žiedą ----
     flirt(g) {
-      const PER = rnd(1.15, 1.4), R0 = 80, BW = 20, OK = 14; let n = 0, last = -1, pop = 0;
+      const PER = rnd(.85, 1), R0 = 80, BW = 24, OK = 18; let n = 0, last = -1, pop = 0;
       const ph = () => g.t / PER * TAU, rad = () => 97 + Math.cos(ph()) * 35, pass = () => Math.floor(g.t / PER * 2); // pass – kelintas praėjimas (traukiasi arba plečiasi)
       return { hint: 'Spauskite, kai plonas žiedas kerta žalią', par: 3.4, down() { if (n > 2 || g.t < .15) return; const good = Math.abs(rad() - R0) < OK; if (good && pass() !== last) { last = pass(); n++; pop = 1; g.snd('beat'); } else if (!good && pop < .2) g.slip('Ne į ritmą'); },
         draw(dt) { bg('#8f2448', '#4d1030'); pop = Math.max(0, pop - dt * 4); for (let j = 0; j < 7; j++) heart(40 + j * 54, 34 + (j % 2) * 232, 9, '#ffffff14', 0); const r = rad(), good = Math.abs(r - R0) < OK && pass() !== last, ring = (r, w, c) => { x.beginPath(); x.arc(200, 150, r, 0, TAU); x.lineWidth = w; x.strokeStyle = c; x.stroke(); };
@@ -133,6 +134,47 @@
       return { hint: 'Ištraukite sąrašą nepalietę taurių', par: 2.2, down(a, b) { s.grab(a, b); }, move(a, b) { const x0 = s.x, y0 = s.y; if (!s.to(a, b)) return; const n = Math.ceil(hyp(s.x - x0, s.y - y0) / 8) || 1; for (let i = 1; i <= n; i++) { const p = mix(x0, s.x, i / n), q = mix(y0, s.y, i / n), h = GL.find(c => hyp(c[0] - p, c[1] - q) < 36); if (h) { hit = h; h[2] = 1; s.drop(); g.snd('clink'); g.slip('Taurė sudzingsėjo'); return; } } if (s.y > 266) { s.drop(); g.win(); } }, up() { s.drop(); },
         draw(dt) { velvet('#23303f', '#141c28'); oval(200, 154, 188, 172, '#b57f28', 5); oval(200, 150, 180, 164, '#f0c462', 4); oval(200, 150, 156, 140, '#e2ae48', 0); s.back(dt); at(s.x, s.y, s.d ? .06 : -.05, 1, () => { box(-19, -24, 38, 48, 3, '#fffaf0', 3.5); for (let i = 0; i < 4; i++) line(-11, -13 + i * 9, 11 - (i % 2) * 5, -13 + i * 9, '#7f1f39', 2.5); }); for (const c of GL) { c[2] = Math.max(0, c[2] - dt * 3); const d = Math.sin(c[2] * 26) * c[2] * 4; disc(c[0] + d + 3, c[1] + 5, 19, '#00000030', 0); disc(c[0] + d, c[1], 20, '#e8f6f7', 3.5); disc(c[0] + d, c[1], 13.5, c[3], 2.5); x.beginPath(); x.arc(c[0] + d - 4, c[1] - 4, 6, PI, PI * 1.6); x.lineWidth = 3; x.strokeStyle = '#ffffffc0'; x.stroke(); } arrow(g2, 284, PI / 2, .7, '#36a86a'); },
         way() { return { p: [[s.x, s.y], [mix(200, g1, .8), 72], [g1, 98], [g1, 138], [mix(g1, g2, .5), 165], [g2, 190], [g2, 235], [g2, 284]] }; } };
+    },
+    // ---- nuodai: virš taurės palaikyti buteliuką, kol įkris trys lašai ----
+    poison(g) {
+      const sd = ri(2) ? 1 : -1, G0 = 200 - sd * rnd(30, 90), RIM = 172, v = item(200 + sd * 130, 90, 30), D = [], ph0 = rnd(0, 6); let cd = .06, n = 0, win = 0; const gx = () => G0 + Math.sin(g.t * 1.6 + ph0) * 16, tipX = () => v.x - sd * 26, off = () => Math.abs(tipX() - gx());
+      return { hint: 'Laikykite buteliuką virš taurės, kol įkris 3 lašai', par: 2, down(a, b) { if (v.grab(a, b)) g.snd('sel'); }, move(a, b) { if (v.to(a, b)) v.y = Math.min(v.y, 122); }, up() { v.drop(); },
+        draw(dt) { bg('#5a3420', '#2c170e'); box(-10, 262, 420, 60, 0, '#8a5230', 5); for (let i = 0; i < 5; i++) { box(22 + i * 82, 20, 26, 74, 6, ['#2f6b4a', '#7b2d3a', '#8a6a2e', '#2f5d62', '#4a3b6b'][i], 3); box(29 + i * 82, 4, 12, 20, 3, '#1b0d08', 3); } box(-10, 94, 420, 9, 0, '#8a5230', 3);
+          const c = gx(); if (v.d && n + D.length < 3 && off() < 74) { cd -= dt; if (cd <= 0) { cd = .15; D.push([tipX(), v.y + 26, 0]); } } else if (off() >= 74) cd = .06;
+          for (const d of D) { d[2] += dt * 1500; d[1] += Math.max(260, d[2]) * dt; } for (let i = D.length; i--;) if (D[i][1] > RIM) { const ok = Math.abs(D[i][0] - c) < 40; if (ok && D[i][1] > RIM + 26) { D.splice(i, 1); n++; g.snd('beat'); } else if (!ok) { D.splice(i, 1); g.slip('Pro šalį'); if (g.done) return; } }
+          const k = n / 3, gl = () => { x.beginPath(); x.moveTo(c - 44, RIM); x.lineTo(c - 34, 246); x.quadraticCurveTo(c, 262, c + 34, 246); x.lineTo(c + 44, RIM); x.closePath(); }; gl(); ink('#d8f3f530', 0); x.save(); gl(); x.clip(); x.fillStyle = `rgb(${mix(242, 120, k)},${mix(170, 60, k)},${mix(60, 200, k)})`; x.fillRect(c - 50, RIM + 22 + Math.sin(g.t * 5) * 1.5, 100, 90); x.restore(); gl(); ink(null, 5); line(c - 27, RIM + 12, c - 21, 236, '#ffffff90', 4);
+          for (const d of D) disc(d[0], d[1], 6, '#8a4be0', 3); v.back(dt); const tl = v.d && off() < 90 ? 2.15 : .15; v.a = (v.a || 0) + (tl - (v.a || 0)) * (1 - Math.exp(-dt * 22)); at(v.x, v.y, -sd * v.a, 1, () => { box(-7, -44, 14, 22, 2, '#f7ecd2', 4); box(-19, -26, 38, 50, 9, '#8a4be0', 4.5); disc(-6, -4, 3.5, INK, 0); disc(6, -4, 3.5, INK, 0); line(-8, 9, 8, 9, INK, 3); });
+          for (let j = 0; j < 3; j++) disc(28 + j * 26, 284, 8, j < n ? '#8a4be0' : '#1b0d08', 3); if (n > 2 && (win += dt) > .05) g.win(); },
+        way() { return n > 2 ? null : { p: [[v.x, v.y], [gx() + sd * 26, 112]], hold: 2, follow: () => [gx() + sd * 26, 112] }; } };
+    },
+    // ---- telefonas: surinkti numerį iš suglamžyto lapelio ----
+    phone(g) {
+      const N = g.num || [ri(10), ri(10), ri(10)], KX = i => 254 + i * 48, KY = j => 137 + j * 34, K = [1, 2, 3, 4, 5, 6, 7, 8, 9, '*', 0, '#']; let n = 0, hit = -1, ht = 0, end = 0, a0 = rnd(-.14, .1);
+      const at0 = v => { const i = K.indexOf(v); return [KX(i % 3), KY(Math.floor(i / 3))]; }, press = i => { if (n > 2) return; hit = i; ht = g.t; if (K[i] === N[n]) { n++; g.snd('sel'); if (n === 3) end = g.t; } else { n = 0; g.slip('Ne tas numeris'); } };
+      return { hint: 'Surinkite numerį iš lapelio', par: 3.2, down(a, b) { const i = K.findIndex((k, i) => Math.abs(a - KX(i % 3)) < 24 && Math.abs(b - KY(Math.floor(i / 3))) < 17); if (i >= 0) press(i); }, key(k) { const i = /^[0-9]$/.test(k) ? K.indexOf(+k) : -1; if (i >= 0) press(i); return i >= 0; },
+        draw() { bg('#6b3b22', '#36190d'); for (let i = 0; i < 5; i++) line(-10, 34 + i * 62, 410, 26 + i * 62, '#0000001c', 5);
+          const u = cl((g.t - .15) / 1.1, 0, 1), k = 1 - (1 - u) * (1 - u), J = [[-84, -58], [-30, -66], [34, -56], [86, -62], [80, -6], [88, 56], [26, 64], [-36, 56], [-88, 62], [-78, 4]]; at(98, 150, a0 * k + (1 - k) * .9, .42 + .58 * k, () => { poly(J.map(([a, b], i) => [a * (1 - (i % 2) * .22 * (1 - k)), b * (1 - ((i + 1) % 2) * .22 * (1 - k))]), '#f7ecd2', 4.5); for (const [a, b, c, d] of [[-84, -58, -10, 8], [-10, 8, 86, -40], [-10, 8, 26, 64], [-10, 8, -78, 40], [34, -56, 20, 0]]) line(a, b, c, d, '#b79f6e', 2.5); x.save(); x.globalAlpha = cl((k - .55) / .35, 0, 1); N.forEach((d, i) => txt(String(d), -50 + i * 50, 2, 50, i < n ? '#2c8f5d' : '#7b1230')); x.restore(); });
+          // plyta: stora antena, storas korpusas, viršuje klausymo grotelės, apačioje mikrofonas
+          line(354, 46, 354, -12, INK, 23); line(354, 46, 354, -12, '#26262e', 15); line(350, 40, 350, -12, '#55555f', 3);
+          const body = (o, c, w) => { path([[222 + o, 34], [372 + o, 34], [382 + o, 46], [382 + o, 92], [374 + o, 104], [374 + o, 256], [382 + o, 266], [382 + o, 290], [372 + o, 298], [232 + o, 298], [222 + o, 290], [222 + o, 266], [230 + o, 256], [230 + o, 104], [222 + o, 92]]); x.closePath(); ink(c, w); };
+          body(-13, '#a89c7e', 5); body(0, '#e6dcc2', 5); line(236, 41, 366, 41, '#fff8e4', 3);
+          for (let i = 0; i < 3; i++) line(272, 50 + i * 7, 332, 50 + i * 7, INK, 4); disc(248, 57, 5, '#e2362f', 2.5); // klausymo vieta ir lemputė
+          box(240, 74, 124, 28, 5, '#1c2f20', 3.5); for (let i = 0; i < 3; i++) txt(i < n ? String(N[i]) : '–', 272 + i * 30, 89, 22, '#ff7a5a');
+          K.forEach((q, i) => { const p = hit === i && g.t - ht < .12 ? 2 : 0, X = KX(i % 3), Y = KY(Math.floor(i / 3)); box(X - 20, Y - 14 + p, 40, 27, 7, p ? '#7b1230' : '#3a3a44', 3); txt(String(q), X, Y + p, 19, '#fff6df'); });
+          for (let a = 0; a < 2; a++) for (let i = 0; i < 7; i++) disc(278 + i * 8, 276 + a * 9, 2.2, INK, 0); // mikrofonas
+          if (n === 3 && g.t - end > .1) g.win(); },
+        way() { return n > 2 || g.t < 1.1 ? null : { p: [at0(N[n])] }; } };
+    },
+    // ---- lentynos statulėlė: rasti sumažintoje lentynoje ir nunešti į kišenę ----
+    steal(g) {
+      const k0 = G.idol(g.idol || 0), SX = 24, SW = 236, RH = 66, row = ri(4), gx = SX + rnd(34, SW - 34), fy = 24 + (row + 1) * RH - 10, S = sprite('idol' + k0, () => G.mk.idol(k0), 44, 52, .4, .1), s = item(gx, fy - 26, 24), PK = [330, 214], B = []; let got = 0;
+      for (let r = 0; r < 4; r++) for (let q = SX + 10; q < SX + SW - 16;) { const w = rnd(9, 17), h = rnd(36, 50); if (!(r === row && q + w > gx - 25 && q < gx + 25)) B.push([q, 24 + (r + 1) * RH - 10, w, h, ri(6) ? ['#7b2d3a', '#2f5d62', '#8a6a2e', '#4a3b6b', '#35603f', '#a3522c'][ri(6)] : g.col]); q += w; }
+      const inP = () => Math.abs(s.x - PK[0]) < 46 && s.y > PK[1] - 50 && s.y < PK[1] + 62;
+      return { hint: 'Raskite statulėlę ir nutempkite ją į kišenę', par: 1.8, down(a, b) { if (!got && s.grab(a, b, 12)) g.snd('sel'); }, move(a, b) { s.to(a, b); }, up() { const d = s.d; s.drop(); if (d && inP()) got = .001; },
+        draw(dt) { wall('#5d2a3a', '#421a28'); box(SX - 8, 10, SW + 16, 286, 6, '#5a3420', 5); for (let r = 0; r < 4; r++) { box(SX, 24 + r * RH, SW, RH - 10, 0, '#2a1610', 3); } for (const [q, y, w, h, c] of B) { box(q, y - h, w, h, 1.5, c, 2.5); line(q + 3, y - h + 8, q + w - 3, y - h + 8, '#ffffff50', 2); } for (let r = 0; r < 4; r++) box(SX - 4, 24 + (r + 1) * RH - 10, SW + 8, 9, 2, '#8a5230', 3); if (!got) s.back(dt);
+          poly([[278, 84], [392, 84], [410, 310], [268, 310]], '#33405f', 5); line(330, 84, 330, 150, '#1d2740', 4); if (got) { got += dt; s.y += dt * 520; } const body = () => { x.beginPath(); x.moveTo(284, 178); x.lineTo(376, 178); x.lineTo(376, 254); x.quadraticCurveTo(330, 284, 284, 254); x.closePath(); }; box(284, 166, 92, 20, 3, '#141b2e', 4);
+          const over = s.d && inP(); if (got) { S.draw(s.x, s.y, 1); body(); ink('#41507a', 5); } else { body(); ink(over ? '#5b77b8' : '#41507a', 5); dash(() => { x.beginPath(); x.moveTo(292, 188); x.lineTo(368, 188); }, '#f3c25c', 2); S.draw(s.x, s.y, s.d ? 1.15 : 1); } if (got > .1) g.win(); },
+        way() { return got ? null : { p: [[s.x, s.y], [PK[0], PK[1] - 14]], rest: 1 }; } };
     },
     // ---- dokumentai už paveikslo ----
     safe(g) {
@@ -160,9 +202,9 @@
     },
     // ---- eskizai: sukeisti pirmą su antru ir ištiesinti ----
     sketch(g) {
-      const [PA, PB] = g.vary.pair, X = [84, 200, 316], C = ['#c9355f', '#e0a52e', '#2a2630'], I = [0, 1, 2].map(i => Object.assign(item(X[i], 132, 52), { i, s: i, r0: 0 })); let cur = null, ok = 0; const swap = (a, b) => { const s = a.s; a.s = b.s; b.s = s; for (const q of [a, b]) { q.hx = X[q.s]; q.r0 = (q.s ? 1 : -1) * .2; } ok = 1; g.snd('sel'); };
+      const [PA, PB] = g.vary.pair, X = [84, 200, 316], I = [0, 1, 2].map(i => Object.assign(item(X[i], 132, 52), { i, s: i, r0: 0 })); let cur = null, ok = 0; const swap = (a, b) => { const s = a.s; a.s = b.s; b.s = s; for (const q of [a, b]) { q.hx = X[q.s]; q.r0 = (q.s ? 1 : -1) * .2; } ok = 1; g.snd('sel'); };
       return { hint: 'Sukeiskite pažymėtus eskizus, tada bakstelėję ištiesinkite', par: 2.6, down(a, b) { cur = I.find(i => i.grab(a, b, 4)) || null; if (ok && cur) { if (cur.r0) { cur.r0 = 0; g.snd('sel'); } cur.drop(); cur = null; } }, move(a, b) { if (cur) cur.to(a, b); }, up() { if (!cur) return; const o = I.find(i => i !== cur && Math.abs(X[i.s] - cur.x) < 52); cur.drop(); if (o) { if (cur.i + o.i === PA + PB) swap(cur, o); else g.slip('Ne tie eskizai'); } cur = null; },
-        draw(dt) { bg('#f3d3dc', '#dba9ba'); line(0, 44, W, 44, INK, 9); line(0, 44, W, 44, '#c98e2c', 4); for (const i of [...I].sort((a, b) => a.d - b.d)) { i.back(dt); i.rr = (i.rr || 0) + (i.r0 - (i.rr || 0)) * (1 - Math.exp(-dt * 14)); at(i.x, i.y, i.rr, i.d ? 1.06 : 1, () => { box(-46, -74, 92, 150, 4, '#fffaf0', 4.5); disc(0, -74, 5, '#c98e2c', 3); disc(0, -46, 9, '#e3ad84', 3); if (i.i === 0) poly([[-9, -34], [9, -34], [6, -8], [32, 56], [-32, 56], [-6, -8]], C[0], 3.5); else if (i.i === 1) { poly([[-14, -34], [14, -34], [10, 2], [20, 30], [-20, 30], [-10, 2]], C[1], 3.5); line(-8, 32, -8, 58, INK, 4); line(8, 32, 8, 58, INK, 4); } else { poly([[-18, -34], [18, -34], [16, 14], [-16, 14]], C[2], 3.5); poly([[-15, 14], [15, 14], [13, 58], [2, 58], [0, 26], [-2, 58], [-13, 58]], '#5a5566', 3.5); } }); } [1, 2, 3].forEach((n, i) => { const on = i === PA || i === PB; disc(X[i], 240, 17, on ? '#7f1f39' : '#dba9ba', 4); if (on) txt(n, X[i], 241, 18); }); if (!ok) { const u = X[PA], w = X[PB], c = () => { x.beginPath(); x.moveTo(u, 270); x.quadraticCurveTo((u + w) / 2, 296, w, 270); }; c(); x.lineWidth = 11; x.strokeStyle = INK; x.stroke(); for (const [q, r] of [[u, -PI / 2 - .3], [w, -PI / 2 + .3]]) at(q, 270, r, 1, () => poly([[10, 0], [-6, -10], [-6, 10]], '#f3c25c', 4)); c(); x.lineWidth = 5; x.strokeStyle = '#f3c25c'; x.stroke(); } if (ok && I.every(i => !i.r0 && Math.abs(i.rr) < .05 && Math.abs(i.x - i.hx) < 6)) g.win(); },
+        draw(dt) { bg('#f3d3dc', '#dba9ba'); line(0, 44, W, 44, INK, 9); line(0, 44, W, 44, '#c98e2c', 4); for (const i of [...I].sort((a, b) => a.d - b.d)) { i.back(dt); i.rr = (i.rr || 0) + (i.r0 - (i.rr || 0)) * (1 - Math.exp(-dt * 14)); at(i.x, i.y, i.rr, i.d ? 1.06 : 1, () => { box(-46, -74, 92, 150, 4, '#fffaf0', 4.5); disc(0, -74, 5, '#c98e2c', 3); disc(0, -46, 9, '#e3ad84', 3); poly([[[-9, -34], [9, -34], [6, -8], [32, 56], [-32, 56], [-6, -8]], [[-11, -34], [11, -34], [7, -6], [20, 56], [-20, 56], [-7, -6]], [[-9, -34], [9, -34], [6, -8], [28, 40], [-28, 40], [-6, -8]]][i.i], '#3a3442', 3.5); }); } [1, 2, 3].forEach((n, i) => { const on = i === PA || i === PB; disc(X[i], 240, 17, on ? '#7f1f39' : '#dba9ba', 4); if (on) txt(n, X[i], 241, 18); }); if (!ok) { const u = X[PA], w = X[PB], c = () => { x.beginPath(); x.moveTo(u, 270); x.quadraticCurveTo((u + w) / 2, 296, w, 270); }; c(); x.lineWidth = 11; x.strokeStyle = INK; x.stroke(); for (const [q, r] of [[u, -PI / 2 - .3], [w, -PI / 2 + .3]]) at(q, 270, r, 1, () => poly([[10, 0], [-6, -10], [-6, 10]], '#f3c25c', 4)); c(); x.lineWidth = 5; x.strokeStyle = '#f3c25c'; x.stroke(); } if (ok && I.every(i => !i.r0 && Math.abs(i.rr) < .05 && Math.abs(i.x - i.hx) < 6)) g.win(); },
         way() { if (!ok) return { p: [[X[PA], 132], [X[PB], 132]] }; const q = I.find(i => i.r0); return q ? { p: [[q.hx, 132]] } : null; } };
     },
     // ---- laiškas į ugnį: sviesti ----
@@ -185,7 +227,8 @@
     // ---- automatas: sustabdyti tris septynetus ----
     jackpot(g) {
       const SY = [() => txt('7', 0, 3, 52, '#ff4a44'), () => { disc(-11, 11, 12, '#e2362f', 4); disc(12, 8, 12, '#e2362f', 4); x.beginPath(); x.moveTo(-9, 0); x.quadraticCurveTo(0, -20, 10, -22); x.quadraticCurveTo(12, -12, 12, -4); x.lineWidth = 4; x.strokeStyle = '#2c8f5d'; x.stroke(); }, () => { x.beginPath(); x.moveTo(-20, 14); x.quadraticCurveTo(-12, 6, -12, -6); x.bezierCurveTo(-12, -24, 12, -24, 12, -6); x.quadraticCurveTo(12, 6, 20, 14); x.closePath(); ink('#f3c25c', 4); disc(0, 18, 5, '#c98e2c', 3); }, () => star(0, 0, 21, '#8fd0ff', 4)];
-      const R = [0, 1, 2].map(i => ({ p: rnd(0, 4), s: 0, v: rnd(2.5, 3.5) * (ri(2) ? 1 : -1) })); let pull = 0; const cur = () => R.findIndex(r => !r.s);
+      const R = [0, 1, 2].map(i => { const v = rnd(2.8, 3.6) * (ri(2) ? 1 : -1); return { p: -v * (.35 + i * .33 + rnd(0, .1)), s: 0, v }; }); // septynetai ateina vienas po kito: nesuklydus užtenka maždaug sekundės
+      let pull = 0; const cur = () => R.findIndex(r => !r.s);
       return { hint: 'Sustabdykite ties trimis septynetais', par: 3.6, down() { const i = cur(); if (i < 0 || g.t < .2) return; const r = R[i], n = Math.round(r.p); pull = 1; if (((n % 4) + 4) % 4 === 0) { r.s = 1; r.to = n; g.snd('sel'); } else g.slip('Ne septynetas'); },
         draw(dt) { velvet('#4a1f63', '#2d1240'); pull = Math.max(0, pull - dt * 4); box(28, 30, 304, 244, 24, '#a3182c', 6); box(48, 44, 264, 32, 12, '#f3c25c', 4); for (let i = 0; i < 9; i++) disc(66 + i * 28.5, 60, 6, (Math.floor(g.t * 6) + i) % 2 ? '#fff6df' : '#e2362f', 2.5); R.forEach((r, i) => { if (!r.s) r.p += r.v * dt; else r.p += (r.to - r.p) * (1 - Math.exp(-dt * 20)); const cx = 96 + i * 84; box(cx - 37, 92, 74, 126, 8, r.s ? '#d9f7e4' : '#fffaf0', 4.5); x.save(); x.beginPath(); x.rect(cx - 35, 94, 70, 122); x.clip(); for (let n = Math.floor(r.p) - 1; n <= Math.ceil(r.p) + 1; n++) at(cx, 155 + (r.p - n) * 62, 0, 1, SY[((n % 4) + 4) % 4]); x.restore(); box(cx - 37, 92, 74, 126, 8, null, 4.5); if (i === cur()) poly([[cx, 224], [cx - 9, 238], [cx + 9, 238]], '#f3c25c', 3.5); }); line(38, 155, 322, 155, '#e2362f70', 3); box(110, 240, 140, 24, 8, '#2a0a16', 4); line(350, 190, 350 + pull * 6, 100 + pull * 70, INK, 14); line(350, 190, 350 + pull * 6, 100 + pull * 70, '#d8dbe2', 7); disc(350 + pull * 6, 96 + pull * 70, 15, '#e2362f', 4.5); box(332, 180, 32, 32, 8, '#c98e2c', 4.5); if (cur() < 0 && pull < .4) g.win(); },
         way() { const i = cur(); if (i < 0) return null; const f = ((R[i].p % 4) + 4) % 4; return { p: [[350, 96]], ok: g.t > .2 && (f < .25 || f > 3.75) }; } };
@@ -246,16 +289,24 @@
     cv.addEventListener('pointermove', e => { if (!cur || g.done || !(e.pointerId === pid || cur.hover && e.pointerType === 'mouse')) return; idle = 0; if (cur.hover) g.used = 1; cur.move && cur.move(...pos(e)); });
     const up = e => { if (e.pointerId !== pid) return; pid = null; if (cur && !g.done) cur.up && cur.up(...pos(e)); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     $('mx').addEventListener('click', () => M.quit());
+    // langą galima nustumti už antraštės, kad matytųsi salė; vieta įsimenama
+    const hd = el.querySelector('header'); let dr = null; const T = e => document.body.classList.contains('rot') ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
+    hd.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); const p = T(e); dr = { id: e.pointerId, x: p[0] - M.off[0], y: p[1] - M.off[1] }; try { hd.setPointerCapture(e.pointerId); } catch (q) { } });
+    hd.addEventListener('pointermove', e => { if (!dr || dr.id !== e.pointerId) return; const p = T(e); M.off = [p[0] - dr.x, p[1] - dr.y]; M.place(); }); const dn = () => { dr = null; }; hd.addEventListener('pointerup', dn); hd.addEventListener('pointercancel', dn);
   }
   const M = G.mini = {
+    figure(k) { return statue(k, 60, 76).c.toDataURL(); },
+    sign(i) { const c = document.createElement('canvas'), o = x; c.width = c.height = 96; x = c.getContext('2d'); x.scale(1.5, 1.5); try { DR[i](32, 32, 24); } finally { x = o; } return c.toDataURL(); },
     games: Object.keys(GAMES), get on() { return !!cur && !g.done; }, get cur() { return cur; }, get id() { return g && !g.done ? g.id : null; },
     // o: { id, k – misijos raktas, name, st, v, col, train, touch }; cb(rezultatas 2/1/0/'quit')
     open(o, cb) {
       if (!el) setup(); M.close(); end = cb; pid = null; idle = 0; gh = 0; hide = 0; lastS = ''; g = { ...o, t: 0, err: 0, max: o.train ? 60 : G.MINI_MAX, snd: n => G.audio.play(n), win: () => { if (!g.done) fin(g.err || g.t > cur.par * 1.15 ? 1 : 2); }, slip: s => { if (g.done) return; g.err++; g.sh = 1; g.msg = s; g.mt = 1; G.audio.play('slip'); if (!o.train && g.err > 1) fin(0); } };
-      g.vary = o.vary || G.vary(ri(1e9)); cur = GAMES[o.k](g); $('mn').textContent = cur.hint; el.hidden = false; el.className = ''; M.size(); draw(0); G.audio.play('sel');
+      g.vary = o.vary || G.vary(ri(1e9)); cur = GAMES[o.k](g); $('mn').textContent = cur.hint; el.hidden = false; el.className = ''; M.place(); M.size(); draw(0); G.audio.play('sel');
     },
+    off: [0, 0], place() { const rot = document.body.classList.contains('rot'), W0 = rot ? innerHeight : innerWidth, H0 = rot ? innerWidth : innerHeight, a = Math.max(0, W0 / 2 + el.offsetWidth / 2 - 110), b = Math.max(0, (H0 - el.offsetHeight) / 2), c = Math.max(b, H0 / 2 + el.offsetHeight / 2 - 60); M.off = [cl(M.off[0], -a, a), cl(M.off[1], -b, c)]; el.style.translate = `${M.off[0].toFixed(0)}px ${M.off[1].toFixed(0)}px`; },
     size() { if (!cur) return; const k = Math.min(2, window.devicePixelRatio || 1), w = Math.max(200, Math.round(cv.clientWidth * k)), h = Math.round(w * .75); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } x.setTransform(w / W, 0, 0, h / H, 0, 0); },
     tick(dt) { if (!cur) return; if (g.done) { hide -= dt; if (hide <= 0) M.close(); return; } g.t += dt; idle += pid === null ? dt : 0; if (g.t >= g.max) return fin(0); M.size(); draw(dt); const s = (100 * (1 - g.t / g.max)).toFixed(1); if (!g.train && s !== lastS) { lastS = s; $('mt').firstChild.style.width = s + '%'; $('mt').classList.toggle('hot', g.max - g.t < 2); } $('mt').hidden = !!g.train; },
+    key(k) { return !!(cur && !g.done && cur.key && cur.key(k)); },
     quit() { if (!cur || g.done) return; const f = end; M.close(); f('quit'); },
     close() { cur = null; end = null; pid = null; if (el) el.hidden = true; },
   };

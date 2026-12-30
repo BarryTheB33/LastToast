@@ -14,32 +14,43 @@
   };
 
   // Veiksmų kodai (siunčiami tinklu)
-  G.ACT = { IDLE: 0, WALK: 1, TALK: 2, LAUGH: 3, SIP: 4, WATCH: 5, REACH: 6, INSPECT: 7, ORDER: 9, TRAY: 10, REFUSE: 11, BUG: 12, PRINT: 13, FILM: 14, FUMBLE: 15, FLIRT: 16, DEAD: 17, OFFER: 18, PAT: 19, SPEC: 20, PANIC: 21, WAVE: 22, LOUPE: 23, TAKE: 24, SWAP: 25, LIST: 26, WHISPER: 27, POCKET: 28 };
+  G.ACT = { IDLE: 0, WALK: 1, TALK: 2, LAUGH: 3, SIP: 4, WATCH: 5, REACH: 6, INSPECT: 7, ORDER: 9, TRAY: 10, REFUSE: 11, BUG: 12, PRINT: 13, FILM: 14, FUMBLE: 15, FLIRT: 16, DEAD: 17, OFFER: 18, PAT: 19, SPEC: 20, PANIC: 21, WAVE: 22, LOUPE: 23, TAKE: 24, SWAP: 25, LIST: 26, WHISPER: 27, POCKET: 28, READ: 29, STEAL: 30, POISON: 31, GIVE: 32, CALL: 33 };
   // slaptų judesių trukmė sekundėmis; puikiai pataikius judesys greitesnis
   G.img = p => window.IMG && window.IMG[p] || p; // vieno failo versijoje paveikslėliai įdėti į patį failą
-  G.FAST = .75; G.TAKE_DUR = { safe: 2.5, orchid: 2.4, sketch: 1.7, letter: 2.2, amber: 2.8, jackpot: 1.5, blind: 1.6, chalk: 2.6, aimed: 1.6, crest: 1.7, clock: 1.7 };
+  G.FAST = .75; G.TAKE_DUR = { safe: 2.5, orchid: 2.4, sketch: 1.7, letter: 1.8, amber: 2.8, jackpot: 1.5, blind: 1.6, chalk: 2.6, aimed: 1.6, crest: 1.7, clock: 1.7 };
   // Minižaidimai. WORK: [visa judesio trukmė, nuo, iki] – kol šnipas dirba, judesys sukasi tarp „nuo“ ir „iki“, pavykus tęsiamas nuo „iki“
-  G.WORK = { [G.ACT.FLIRT]: [1.7, .55, 1.15], [G.ACT.BUG]: [1.95, .5, 1.4], [G.ACT.PRINT]: [2.3, .78, 1.32], [G.ACT.SWAP]: [2.3, 1, 1.3], [G.ACT.LOUPE]: [2.5, .5, 1.95], [G.ACT.LIST]: [2.1, .34, .4], [G.ACT.FILM]: [1.6, .45, .8], [G.ACT.WAVE]: [1.7, .4, 1.25], [G.ACT.WHISPER]: [2.6, .55, 1.7] };
-  G.WORK_TAKE = { safe: [.38, .44], orchid: [.44, .52], sketch: [.42, .5], letter: [.45, .54], amber: [.05, .1], jackpot: [.37, .44], blind: [.42, .5], chalk: [.6, .69], aimed: [.42, .5], crest: [.42, .5], clock: [.42, .5] };
+  G.WORK = { [G.ACT.FLIRT]: [1.7, .55, 1.15], [G.ACT.BUG]: [1.95, .5, 1.4], [G.ACT.PRINT]: [2.3, .78, 1.32], [G.ACT.SWAP]: [2.3, 1, 1.3], [G.ACT.LOUPE]: [2.5, .5, 1.95], [G.ACT.LIST]: [2.1, .34, .4], [G.ACT.FILM]: [1.6, .45, .8], [G.ACT.WAVE]: [1.7, .4, 1.25], [G.ACT.WHISPER]: [2.6, .55, 1.7], [G.ACT.STEAL]: [2, .42, .52], [G.ACT.POISON]: [1.8, .6, .95], [G.ACT.CALL]: [2.6, .95, 1.75] };
+  G.idol = c => ((c >> 1) + (c & 1) * 3) % 6; G.idolX = c => (c & 1 ? .45 : -.5) + ((c * 7) % 5 - 2) * .05; // lentynos statulėlės forma ir vieta: c = vieta * 2 + pusė
+  G.WORK_TAKE = { safe: [.38, .44], orchid: [.44, .52], sketch: [.42, .5], letter: [.48, .58], amber: [.05, .1], jackpot: [.37, .44], blind: [.42, .5], chalk: [.6, .69], aimed: [.42, .5], crest: [.42, .5], clock: [.42, .5] };
   G.work = (act, sp) => act === G.ACT.TAKE ? [G.TAKE_DUR[sp], ...G.WORK_TAKE[sp]] : G.WORK[act];
   // Vidutinis minižaidimo laikas sekundėmis (kompiuterio šnipui) ir riba žaidėjui
-  G.VER = 'v0.1'; // rodoma meniu; keičiama tik keliant naują leidimą
-  G.MINI_T = { bug: 2.2, pass: 3, swap: 2.6, inspect: 2.8, filmget: 2.8, filmput: 2, flirt: 2.3, list: 2.3, print: 4.2, spec: 2.8 }; G.MINI_MAX = 7;
+  G.VER = 'v0.2'; // rodoma meniu; keičiama tik keliant naują leidimą
+  // Kas naujo: naujausia versija viršuje. add – pridėta, chg – pakeista, fix – pataisyta. Rodoma po atnaujinimo ir paspaudus versijos numerį
+  G.NEWS = [
+    {
+      v: 'v0.2',
+      add: ['Nauja misija „Lentynos statulėlė“: suraskite ją lentynoje ir įsidėkite į kišenę.', 'Nauja misija „Apnuodytas gėrimas“: įlašinkite nuodų ir paduokite taurę svečiui. Po 5 sekundžių jis susmunka.', 'Nauja misija „Slaptas skambutis“: telefonu ant baro surinkite numerį iš suglamžyto lapelio.', 'Nustatymuose galima pažymėti, kurios misijos gali pasitaikyti.', 'Prieš raundą šnipui parodoma ir klastotės statulėlė bei sutartas laikrodžio laikas, kad juos įsimintų.', 'Laisvas pasivaikščiojimas lange „Kaip žaisti“: be laiko, misijas kartokite kiek norite, o žiūrėdami snaiperiu patys parenkate, ką darys šnipas.', 'Mini žaidimo langą galima nustumti į šoną.', 'Mokymai iš snaiperio pusės: kompiuteris atlieka užduotį, o jūs žiūrite, kaip ji atrodo.', 'Prieš raundą šnipas mato slaptažodžio ženklus ir gali juos įsiminti.', 'Svečiai varto knygas. Tik šnipo knygoje matosi mikrofilmas.', 'Mokymų langą galima suskleisti.', 'Paspaudus ant pilno pokalbio, vienas svečias užleidžia jums vietą.', 'Misijos žmogus neišeina iš pokalbio, kol šnipas stovi kartu ir misija nebaigta.', 'Naujas trukdis visose salėse: mirguliuoja šviesos, ir snaiperis kelias sekundes nieko nemato.', 'Šis pakeitimų sąrašas.'],
+      chg: ['Statulėlių stalai kas raundą stovi kitur ir kartais pasukti šonu.', 'Atsitiktiniai žemėlapiai nesikartoja, kol nesužaisti visi 12.', 'Šūvis patvirtinamas antru tarpo paspaudimu. Nepatvirtintas per 5 sekundes atšaukiamas.', 'Paskutinės 10 sekundžių žalios, jei artėja jūsų pergalė, ir raudonos, jei pralaimėjimas.', 'Įtariamas svečias apvedamas ryškiai geltonu kontūru, kuris prigęsta, kai į jį taikote ar jį sekate.', 'Snaiperiui paspaudus ant svečio, taikiklis jį seka, kol nepajudinama pelė.', 'Jei misijai trukdo gėrimas, šnipas perima jį į kitą ranką.', 'Misijos trumpesnės: nesuklydus ir skubant užtenka iki 2 sekundžių.', 'Kazino veikia abu automatai, o jų ženklai sukasi. Šnipui sustoja trys septynetai. Tinka bet kuris automatas.', 'Laiškas ištraukiamas iš galinės kišenės, ugnis nebeblyksteli.', 'Gintaro vitrina ir statinės ženklas mažesni, eskizai vienos spalvos.'],
+      fix: ['Pilies šarvai stovi prie sienos abipus herbo.', 'Mokymų langas nebeuždengia šnipo.', 'Padavėjas nebeprieina, kol šnipas žaidžia mini žaidimą, todėl jo neišduoda.', 'Žema taurė rankoje geriau matoma.', 'Aiškesnis pranešimas, kai nepavyksta atnaujinti.'],
+    },
+    { v: 'v0.1', add: ['Pirmoji versija: 12 žemėlapių ir 20 misijų.', 'Žaidimas draugams per internetą, kambarių sąrašas ir pokalbis.', 'Rolės rotuojamos ratu, kai žaidžia trys.', 'Mygtukas „Atnaujinti“.'], chg: [], fix: [] },
+  ];
+  G.MINI_T = { bug: 2.2, pass: 3, swap: 2.6, inspect: 2.8, filmget: 2.8, filmput: 2, flirt: 2.3, list: 2.3, print: 4.2, spec: 2.8, steal: 2, poison: 2.4, phone: 2.6 }; G.MINI_MAX = 7;
   // Judantys užstojimai: k – kas praslenka, d – kiek sekundžių, n – pranešimas žaidėjams
-  G.PASS_WARN = 3.5; G.PASS_TAIL = 3.5; /* atkeliavimas ir nukeliavimas */ G.passCover = k => ({ flag: [.05, 1], silk: [.05, 1], train: [.15, .85], smoke: [.2, .8], steam: [.2, .8] })[k] || [.25, .75]; /* praskridimo dalis, kai daiktas tikrai dengia langą (išmatuota) */ G.PASS_ALT = { crate: 1, platform: 1 }; G.PASS = {
-    ambasada: [{ k: 'flag', d: 5, n: 'Vėjas išskleidžia vėliavą' }, { k: 'pigeons', d: 7.4, n: 'Praskrenda balandžiai' }, { k: 'balloons', d: 7.4, n: 'Atskrenda šventiniai balionai' }],
-    sodas: [{ k: 'butterflies', d: 7.4, n: 'Pakyla drugelių spiečius' }, { k: 'parrots', d: 7.4, n: 'Praskrenda papūgos' }, { k: 'petals', d: 7.4, n: 'Vėjas neša žiedlapius' }],
-    laivas: [{ k: 'gulls', d: 7.4, n: 'Praskrenda žuvėdros' }, { k: 'steam', d: 7.4, n: 'Garlaivis paleidžia garą' }, { k: 'sail', d: 6.8, n: 'Praplaukia burlaivis' }],
-    mados: [{ k: 'bus', d: 6.8, n: 'Pravažiuoja autobusas' }, { k: 'pigeons', d: 7.4, n: 'Praskrenda balandžiai' }, { k: 'silk', d: 5, n: 'Vėjas išskleidžia šilko audinius' }],
-    kalnai: [{ k: 'gondola', d: 6.8, n: 'Pravažiuoja keltuvas' }, { k: 'crows', d: 7.4, n: 'Praskrenda varnos' }, { k: 'snow', d: 7.4, n: 'Užeina sniego gūsis' }],
-    muziejus: [{ k: 'crate', d: 7, n: 'Keliama eksponato dėžė' }, { k: 'pigeons', d: 7.4, n: 'Praskrenda balandžiai' }, { k: 'tour', d: 6.8, n: 'Pravažiuoja ekskursijos autobusas' }],
-    kazino: [{ k: 'blimp', d: 7, n: 'Praplaukia reklaminis balionas' }, { k: 'pigeons', d: 7.4, n: 'Praskrenda balandžiai' }, { k: 'cards', d: 7.4, n: 'Kazino iškaba išberia kortas' }],
-    traukinys: [{ k: 'train', d: 6.6, n: 'Pralekia kitas traukinys' }, { k: 'crows', d: 7.4, n: 'Praskrenda varnos' }, { k: 'smoke', d: 7.4, n: 'Garvežys paleidžia dūmus' }],
-    rusys: [{ k: 'truck', d: 6.8, n: 'Pravažiuoja statinių sunkvežimis' }, { k: 'sparrows', d: 7.4, n: 'Praskrenda žvirbliai' }, { k: 'leaves', d: 7.4, n: 'Vėjas neša vynuogių lapus' }],
-    dangus: [{ k: 'pigeons', d: 7.4, n: 'Praskrenda paukščių būrys' }, { k: 'platform', d: 7, n: 'Pro langą slenka langų valytojai' }, { k: 'cloud', d: 7.4, n: 'Praslenka žemas debesis' }],
-    pilis: [{ k: 'crows', d: 7.4, n: 'Praskrenda varnų pulkas' }, { k: 'fog', d: 7.4, n: 'Užslenka rūkas' }, { k: 'leaves', d: 7.4, n: 'Vėjas neša rudeninius lapus' }],
-    observatorija: [{ k: 'cloud', d: 7.4, n: 'Praslenka debesis' }, { k: 'owl', d: 6, n: 'Praskrenda pelėda' }, { k: 'snow', d: 7.4, n: 'Užeina sniego gūsis' }],
-  };
+  G.PASS_WARN = 3.5; G.PASS_TAIL = 3.5; /* atkeliavimas ir nukeliavimas */ G.passCover = k => ({ flag: [.05, 1], silk: [.05, 1], train: [.15, .85], smoke: [.2, .8], steam: [.2, .8], lamps: [.06, .94] })[k] || [.25, .75]; /* praskridimo dalis, kai daiktas tikrai dengia langą (išmatuota) */ G.PASS_ALT = { crate: 1, platform: 1 }; { const LAMPS = { k: 'lamps', d: 5.4, n: 'Mirguliuoja šviesos' }; G.PASS = {
+    ambasada: [{ k: 'flag', d: 5, n: 'Vėjas išskleidžia vėliavą' }, { k: 'pigeons', d: 7.4, n: 'Praskrenda balandžiai' }, { k: 'balloons', d: 7.4, n: 'Atskrenda šventiniai balionai' }, LAMPS],
+    sodas: [{ k: 'butterflies', d: 7.4, n: 'Pakyla drugelių spiečius' }, { k: 'parrots', d: 7.4, n: 'Praskrenda papūgos' }, { k: 'petals', d: 7.4, n: 'Vėjas neša žiedlapius' }, LAMPS],
+    laivas: [{ k: 'gulls', d: 7.4, n: 'Praskrenda žuvėdros' }, { k: 'steam', d: 7.4, n: 'Garlaivis paleidžia garą' }, { k: 'sail', d: 6.8, n: 'Praplaukia burlaivis' }, LAMPS],
+    mados: [{ k: 'bus', d: 6.8, n: 'Pravažiuoja autobusas' }, { k: 'pigeons', d: 7.4, n: 'Praskrenda balandžiai' }, { k: 'silk', d: 5, n: 'Vėjas išskleidžia šilko audinius' }, LAMPS],
+    kalnai: [{ k: 'gondola', d: 6.8, n: 'Pravažiuoja keltuvas' }, { k: 'crows', d: 7.4, n: 'Praskrenda varnos' }, { k: 'snow', d: 7.4, n: 'Užeina sniego gūsis' }, LAMPS],
+    muziejus: [{ k: 'crate', d: 7, n: 'Keliama eksponato dėžė' }, { k: 'pigeons', d: 7.4, n: 'Praskrenda balandžiai' }, { k: 'tour', d: 6.8, n: 'Pravažiuoja ekskursijos autobusas' }, LAMPS],
+    kazino: [{ k: 'blimp', d: 7, n: 'Praplaukia reklaminis balionas' }, { k: 'pigeons', d: 7.4, n: 'Praskrenda balandžiai' }, { k: 'cards', d: 7.4, n: 'Kazino iškaba išberia kortas' }, LAMPS],
+    traukinys: [{ k: 'train', d: 6.6, n: 'Pralekia kitas traukinys' }, { k: 'crows', d: 7.4, n: 'Praskrenda varnos' }, { k: 'smoke', d: 7.4, n: 'Garvežys paleidžia dūmus' }, LAMPS],
+    rusys: [{ k: 'truck', d: 6.8, n: 'Pravažiuoja statinių sunkvežimis' }, { k: 'sparrows', d: 7.4, n: 'Praskrenda žvirbliai' }, { k: 'leaves', d: 7.4, n: 'Vėjas neša vynuogių lapus' }, LAMPS],
+    dangus: [{ k: 'pigeons', d: 7.4, n: 'Praskrenda paukščių būrys' }, { k: 'platform', d: 7, n: 'Pro langą slenka langų valytojai' }, { k: 'cloud', d: 7.4, n: 'Praslenka žemas debesis' }, LAMPS],
+    pilis: [{ k: 'crows', d: 7.4, n: 'Praskrenda varnų pulkas' }, { k: 'fog', d: 7.4, n: 'Užslenka rūkas' }, { k: 'leaves', d: 7.4, n: 'Vėjas neša rudeninius lapus' }, LAMPS],
+    observatorija: [{ k: 'cloud', d: 7.4, n: 'Praslenka debesis' }, { k: 'owl', d: 6, n: 'Praskrenda pelėda' }, { k: 'snow', d: 7.4, n: 'Užeina sniego gūsis' }, LAMPS],
+  }; }
   // Ką stebėtojas gali liepti savo svečiui: t – kur svečias eina, n – mygtuko tekstas; po kiekvieno veiksmo – pauzė
   G.CREW_WAIT = 15; G.ORDERS = { conv: { t: ['conv'], n: 'Kalbėtis' }, bar: { t: ['bar'], n: 'Atsigerti' }, statue: { t: ['statue'], n: 'Imti statulėlę' }, shelf: { t: ['shelf'], n: 'Prie knygų' }, look: { t: ['painting', 'window'], n: 'Apžiūrėti paveikslą ar vaizdą' } };
   // Ką laiko dešinėje rankoje: 0 nieko, 1..9 knyga (lentynos nr.), 20+ statulėlės forma
@@ -84,10 +95,13 @@
     pass: { n: 'Slaptažodis', d: 'Atsistokite šalia ryšininko ir pašnibždėkite jam slaptažodį į ausį.', tell: 'Svečias pasilenkia greta stovinčiam prie ausies ir prisidengia burną ranka.' },
     swap: { n: 'Statulėlės sukeitimas', d: 'Paimkite statulėlę, paslėpkite ją užantyje ir padėkite klastotę.', tell: 'Svečias iš užančio išsitraukia kitą statulėlę. Ant stalo lieka kitokia forma.' },
     inspect: { n: 'Statulėlių apžiūra', d: 'Atidžiai apžiūrėkite vieną statulėlę pro lupą.', tell: 'Svečias apžiūri statulėlę pro lupą. Kiti svečiai lupos neturi.' },
-    film: { n: 'Mikrofilmas', d: 'Išimkite mikrofilmą iš vienos lentynos knygos ir paslėpkite kitos lentynos knygoje.', tell: 'Ranka slysta knygos puslapiu, o paskui greitai įsideda kažką mažo į kišenę.' },
+    film: { n: 'Mikrofilmas', d: 'Išimkite mikrofilmą iš vienos lentynos knygos ir paslėpkite kitos lentynos knygoje.', tell: 'Knygas varto ir kiti svečiai, bet tik šnipo knygoje matosi mikrofilmas. Jį paėmęs šnipas įsideda į kišenę.' },
     flirt: { n: 'Simpatija', d: 'Kelis kartus sužavėkite taikinį pokalbyje.', tell: 'Svečias uždeda ranką šalia stovinčiam ant peties. Kiti svečiai to nedaro.' },
     list: { n: 'Svečių sąrašas', d: 'Imdami gėrimą nugvelbkite sąrašą nuo padavėjo padėklo.', tell: 'Svečias prieš imdamas taurę įsideda į kišenę baltą lapą, jis dingsta nuo padėklo.' },
     print: { n: 'Pirštų atspaudai', d: 'Laikydami statulėlę šepetuku nupudruokite ant jos 3 pirštų atspaudus.', tell: 'Svečias kelis kartus perbraukia statulėlę mažu šepetuku, paskui jį įsideda į kišenę.' },
+    steal: { n: 'Lentynos statulėlė', d: 'Pavokite vieną iš mažų statulėlių, stovinčių knygų lentynose.', tell: 'Svečias paima nuo lentynos mažą statulėlę ir įsideda į kišenę. Tarp knygų lieka tuščia vieta.' },
+    poison: { n: 'Apnuodytas gėrimas', d: 'Bare užsisakykite gėrimą, įlašinkite nuodų ir paduokite taurę bet kuriam svečiui.', tell: 'Prie baro svečias iš mažo buteliuko įlašina į taurę, o paskui ją atiduoda kitam. Po kelių sekundžių tas susmunka.' },
+    phone: { n: 'Slaptas skambutis', d: 'Prie baro telefonu surinkite sutartą trijų skaitmenų numerį.', tell: 'Svečias pasiima nuo baro didelį senovinį telefoną ir laiko jį prie ausies. Kiti svečiai juo neskambina.' },
   };
   G.MISSION_IDS = Object.keys(G.MISSIONS);
   // Kiekvienos salės ypatinga misija: t ir skin nurodo vietą, act – veiksmo pavadinimas, tell – pėdsakas salėje
@@ -95,12 +109,12 @@
     ambasada: { id: 'safe', t: 'painting', n: 'Dokumentai už paveikslo', act: 'Paimti dokumentus', d: 'Ištraukite dokumentą, kyšantį iš po paveikslo.', tell: 'Svečias ištraukia dokumentą ir įsideda į kišenę. Po paveikslu nebekyšo popierius.' },
     sodas: { id: 'orchid', t: 'window', n: 'Reta orchidėja', act: 'Nuskinti orchidėją', d: 'Prie lango nuskinkite retą orchidėją.', tell: 'Svečias įsideda gėlę į kišenę, ant palangės lieka tuščias vazonas.' },
     laivas: { id: 'signal', t: 'window', n: 'Ženklas krantui', act: 'Pamojuoti krantui', d: 'Prie lango pamojuokite krantui.', tell: 'Svečias prie lango pamojuoja ranka.' },
-    mados: { id: 'sketch', t: 'painting', skin: 'sketch', n: 'Slaptas eskizas', act: 'Sukeisti eskizus', d: 'Sukeiskite vietomis du naujos kolekcijos eskizus.', tell: 'Du iš trijų eskizų lieka sukeisti vietomis.' },
-    kalnai: { id: 'letter', t: 'painting', skin: 'fire', n: 'Sudegintas laiškas', act: 'Sudeginti laišką', d: 'Paimkite laišką nuo židinio atbrailos ir įmeskite į ugnį.', tell: 'Svečias įmeta laišką į ugnį, liepsna trumpam pakyla.' },
-    muziejus: { id: 'amber', t: 'painting', skin: 'case', n: 'Gintaro vagystė', act: 'Išimti gintarą', d: 'Iš vitrinos išimkite gintarą su vabzdžiu.', tell: 'Pakyla vitrinos dangtis, svečias įsideda gintarą į kišenę. Vitrina lieka tuščia.' },
+    mados: { id: 'sketch', t: 'painting', skin: 'sketch', n: 'Slaptas eskizas', act: 'Sukeisti eskizus', d: 'Sukeiskite vietomis du naujos kolekcijos eskizus.', tell: 'Du iš trijų eskizų lieka sukeisti vietomis. Visi jie vienos spalvos, skiriasi tik suknelių kirpimas.' },
+    kalnai: { id: 'letter', t: 'painting', skin: 'fire', n: 'Sudegintas laiškas', act: 'Sudeginti laišką', d: 'Prie židinio ištraukite laišką iš galinės kišenės ir įmeskite į ugnį.', tell: 'Svečias ištraukia laišką iš galinės kišenės ir įmeta į ugnį.' },
+    muziejus: { id: 'amber', t: 'painting', skin: 'case', n: 'Gintaro vagystė', act: 'Išimti gintarą', d: 'Iš vitrinos išimkite gintarą su vabzdžiu.', tell: 'Mažos vitrinos dangtis šiek tiek kilsteli, svečias įsideda gintarą į kišenę. Vitrina lieka tuščia.' },
     kazino: { id: 'jackpot', t: 'painting', skin: 'slots', n: 'Sugadintas automatas', act: 'Sugadinti automatą', d: 'Prie automatų suklastokite didįjį laimėjimą.', tell: 'Automatu žaidžia ir kiti svečiai, bet jų paveiksliukai nesikeičia. Tik po šnipo visi trys kairiojo automato paveiksliukai tampa vienodi, o svirtis lieka nuleista.' },
     traukinys: { id: 'blind', t: 'painting', skin: 'view', n: 'Ženklas užuolaida', act: 'Nuleisti užuolaidą', d: 'Nuleiskite vagono lango užuolaidą: tai ženklas stočiai.', tell: 'Vagono langas lieka uždengtas.' },
-    rusys: { id: 'chalk', t: 'painting', skin: 'casks', n: 'Pažymėta statinė', act: 'Pažymėti statinę', d: 'Kreida pažymėkite statinę su kontrabanda.', tell: 'Svečias išsitraukia kreidą, ant statinės atsiranda baltas ženklas: X, apskritimas, kvadratas, trikampis arba sūkurys.' },
+    rusys: { id: 'chalk', t: 'painting', skin: 'casks', n: 'Pažymėta statinė', act: 'Pažymėti statinę', d: 'Kreida pažymėkite statinę su kontrabanda.', tell: 'Svečias išsitraukia kreidą, ant statinės lieka mažas blankus ženklas: X, apskritimas, kvadratas, trikampis arba sūkurys.' },
     dangus: { id: 'aimed', t: 'painting', skin: 'scope', n: 'Žiūronų taikinys', act: 'Nukreipti žiūronus', d: 'Nukreipkite žiūronus į sutartą dangoraižį.', tell: 'Žiūronai lieka pakelti į dangų.' },
     pilis: { id: 'crest', t: 'painting', skin: 'crest', n: 'Pasuktas herbas', act: 'Pasukti herbą', d: 'Pasukite herbą sutartu kampu: tai ženklas sąmokslininkams.', tell: 'Herbas ant sienos lieka pasuktas: ant šono, kampu arba aukštyn kojomis.' },
     observatorija: { id: 'clock', t: 'painting', skin: 'clock', n: 'Žvaigždžių laikrodis', act: 'Persukti laikrodį', d: 'Persukite žvaigždžių laikrodį į sutartą valandą.', tell: 'Laikrodžio rodyklės persisuka į visai kitą valandą.' },
@@ -109,9 +123,12 @@
   // Paaiškinimai paspaudus ant užduoties: žingsniai šnipui ir patarimas snaiperiui
   const LATE = 'Kuo greičiau baigsite, tuo trumpiau snaiperis matys judesį. Dvi klaidos ar pasibaigęs laikas baigiasi nevykusiu judesiu, o „Mesti“ jį nutraukia.';
   const HOWTO = {
+    phone: [['Eikite į barą. Ant jo guli senovinis telefonas su antena.', 'Reikia laisvos rankos. Spauskite „Paskambinti“; jei stovite baro krašte, pirma „Prieiti prie telefono“.', 'Numerį matote dar prieš raundą. Įsiminę rinkite iš karto, o pamiršę palaukite, kol išsitiesins suglamžytas lapelis. Kompiuteryje tinka ir skaičių klavišai.', LATE], 'Žiūrėkite į barą: telefonas dingsta nuo stalo ir atsiduria svečiui prie ausies. Jokio garso negirdėsite.'],
+    poison: [['Eikite į barą ir spauskite „Užsisakyti gėrimą“. Tinka ir taurė, kurią jau turite.', 'Prie baro spauskite „Įlašinti nuodų“ ir virš taurės palaikykite buteliuką, kol įkris trys lašai.', 'Prieikite prie bet kurio svečio ir spauskite „Paduoti gėrimą“. Jis visada paima, net jei jau turi taurę.', 'Užduotis atlikta, kai svečias paima taurę. Po 5 sekundžių jis susmunka, todėl iki tol pasitraukite.'], 'Svečiai kartais vienas kitam paduoda taurę, bet nuodų neturi. Kam nors susmukus prisiminkite, kas jam davė gėrimą.'],
+    steal: [['Eikite prie bet kurios knygų lentynos. Tarp knygų stovi mažos statulėlės.', 'Knygos rankoje neturėkite. Spauskite „Pavogti statulėlę“.', 'Raskite statulėlę lentynoje ir nutempkite ją į kišenę.', LATE], 'Prie lentynų svečiai ima ir varto knygas, bet statulėlių neliečia. Dingus statulėlei, prisiminkite, kas ten stovėjo.'],
     bug: [['Atsistokite šalia ambasadoriaus. Salėje jis pažymėtas raudonai.', 'Artimesnė ranka turi būti laisva. Apačioje spauskite „Prisegti blakę“.', 'Užtempkite blakę ant žymos nugaroje ir trumpai palaikykite.', LATE], 'Stebėkite svečius šalia ambasadoriaus ir vis žvilgtelėkite į jo nugarą.'],
-    pass: [['Raskite ryšininką. Jo portretą matote prieš partiją, o salėje jis pažymėtas.', 'Atsistokite šalia: pokalbio rate arba bet kur salėje. Kai esate netoli, spauskite „Prieiti“.', 'Spauskite „Pašnibždėti slaptažodį“: pasilenksite jam prie ausies.', 'Trys ženklai rodomi iš eilės ratu. Paspauskite juos ta pačia tvarka.', LATE], 'Ieškokite, kas pasilenkęs šnibžda kitam į ausį. Kiti svečiai to nedaro, o jokio garso ar pranešimo nebus.'],
-    swap: [['Eikite prie statulėlių stalo ir spauskite „Paimti statulėlę“.', 'Kita ranka turi būti laisva, todėl gėrimą pirma išgerkite. Spauskite „Sukeisti su klastote“.', 'Reikiamos formos statulėlę užtempkite ant klaustuko.', LATE], 'Partijos pradžioje įsidėmėkite statulėlių formas. Formai pasikeitus, įtarkite tuos, kurie ką tik buvo prie stalo.'],
+    pass: [['Raskite ryšininką. Jo portretą matote prieš partiją, o salėje jis pažymėtas.', 'Atsistokite šalia: pokalbio rate arba bet kur salėje. Kai esate netoli, spauskite „Prieiti“.', 'Spauskite „Pašnibždėti slaptažodį“: pasilenksite jam prie ausies.', 'Tris slaptažodžio ženklus matote dar prieš raundą. Įsiminę paspauskite juos iš karto, o pamiršę žiūrėkite, kokia tvarka jie rodomi.', LATE], 'Ieškokite, kas pasilenkęs šnibžda kitam į ausį. Kiti svečiai to nedaro, o jokio garso ar pranešimo nebus.'],
+    swap: [['Eikite prie statulėlių stalo ir spauskite „Paimti statulėlę“.', 'Kita ranka turi būti laisva, todėl gėrimą pirma išgerkite. Spauskite „Sukeisti su klastote“.', 'Reikiamos formos statulėlę matote dar prieš raundą. Užtempkite ją ant klaustuko.', LATE], 'Partijos pradžioje įsidėmėkite statulėlių formas. Formai pasikeitus, įtarkite tuos, kurie ką tik buvo prie stalo.'],
     inspect: [['Eikite prie statulėlių stalo ir spauskite „Paimti statulėlę“.', 'Lupai reikia laisvos rankos, todėl gėrimą pirma išgerkite. Spauskite „Apžiūrėti pro lupą“.', 'Suimkite lupą už rankenos ir vedžiokite, kol rasite raudoną ženklą su žvaigžde. Sustokite ant jo ir paleiskite.', LATE], 'Lupą išsitraukia tik šnipas, ir tik vieną kartą. Stebėkite statulėlių stalus.'],
     film: [['Prie bet kurios lentynos spauskite „Paimti knygą“.', 'Viena ranka laiko knygą, kita ima mikrofilmą, todėl gėrimą pirma išgerkite. Spauskite „Išimti mikrofilmą“.', 'Braukdami verskite puslapius ir paspauskite mikrofilmą, kai jį pamatysite.', 'Šnipas įsideda mikrofilmą į kišenę. Grąžinkite knygą: ranka laisva, o antrą dalį galite atlikti bet kada vėliau.', 'Eikite prie kitos spalvos lentynos, paimkite knygą ir spauskite „Įdėti mikrofilmą į knygą“. Užtempkite jį ant lapų ir užverskite knygą.'], 'Stebėkite, ar padirbėjęs su knyga svečias neįkiša rankos į kišenę. Vėliau to mikrofilmo nebematysite, tik judesį prie kitos lentynos.'],
     flirt: [['Raskite simpatiją. Jos portretą matote prieš partiją, o salėje ji pažymėta.', 'Atsistokite šalia: pokalbio rate arba bet kur salėje. Kai esate netoli, spauskite „Prieiti“. Bent viena ranka turi būti laisva, o rate – artimesnė.', 'Spauskite „Sužavėti“: uždėsite ranką simpatijai ant peties.', 'Plonas žiedas juda širdies ritmu. Tris kartus paspauskite, kai jis kerta žalią žiedą; praleidus palaukite kito dūžio.', 'Truputį palaukite ir kartokite, kol užduoties juosta prisipildys.'], 'Šį judesį daro tik šnipas, ir jis kartojamas du ar tris kartus. Stebėkite pokalbius.'],
@@ -165,7 +182,7 @@
   // Paruošia vietas: vietų numeriai, stovėjimo taškai, kliūtys
   G.prepareMap = function (m) {
     if (m.ready) return m;
-    if (G.LAYOUTS && G.LAYOUTS[m.id]) Object.assign(m, G.LAYOUTS[m.id]); { const c = {}; for (const p of m.places) { c[p.t] = (c[p.t] || 0) + 1; if (m.skins && m.skins[p.t]) p.skin = m.skins[p.t][(c[p.t] - 1) % m.skins[p.t].length]; } }
+    if (!m.variant && G.LAYOUTS && G.LAYOUTS[m.id]) Object.assign(m, G.LAYOUTS[m.id]); { const c = {}; for (const p of m.places) { c[p.t] = (c[p.t] || 0) + 1; if (m.skins && m.skins[p.t]) p.skin = m.skins[p.t][(c[p.t] - 1) % m.skins[p.t].length]; } }
     m.obst = []; m.nStatues = 0; let sh = 0;
     const rot = (p, lx, lz) => { const s = Math.sin(p.yaw || 0), c = Math.cos(p.yaw || 0); return { x: p.x + lx * c + lz * s, z: p.z - lx * s + lz * c }; };
     m.rot = rot;
@@ -178,7 +195,7 @@
       if (p.t === 'shelf') { p.sh = sh++; box(p, 1.9, .5); add(-.5, .72); add(.45, .72); }
       if (p.t === 'bar') { box(p, 3, .75); box(p, 3, 1.2, -.9); add(-1.05, .8); add(-.35, .8); add(.35, .8); add(1.05, .8); p.keeper = rot(p, 0, -.75); }
       if (p.t === 'window') { const e = p.front ? .42 : .7; add(-.45, e); add(.45, e); }
-      if (p.t === 'painting') { const e = G.SKIN_Z[p.skin] || .5, c = p.skin === 'slots' ? -.2 : 0; add(c - .4, e); add(c + .4, e); p.slots.forEach((q, k) => { q.yaw += (k ? 1 : -1) * .3; }); } // pakankamai arti, kad ranka siektų daiktą
+      if (p.t === 'painting') { const e = G.SKIN_Z[p.skin] || .5, s2 = p.skin === 'slots'; add(s2 ? -.6 : -.4, e); add(s2 ? .32 : .4, e); p.slots.forEach((q, k) => { q.yaw += (k && !s2 ? 1 : -1) * .3; }); } // pakankamai arti, kad ranka siektų daiktą
       if (p.t === 'piano') { box(p, 2.0, 1.5); add(-.95, 1.35); add(0, 1.45); add(.95, 1.35); p.seat = rot(p, 0, -1.15); box(p, .8, .8, -1.15); }
     });
     if (m.center) m.places.forEach(p => { if (p.t === 'conv') m.obst.push({ x: p.x, z: p.z, w: .5, d: .5 }); });
@@ -208,14 +225,42 @@
     const from = time(); let to = time(); while (!far(from, to)) to = time(); return { dir: r.int(2) ? 1 : -1, crest: r.pick([45, 90, 90, 135, 180]) * (r.int(2) ? 1 : -1), pair: r.pick([[0, 1], [1, 2], [0, 2]]), from, to, chalk: r.pick(G.CHALK) };
   };
 
+  // Kiekvieną raundą statulėlių stalai stovi kitur ir kartais pasukti šonu; užimtoje vietoje buvę pokalbiai persikelia. Vietos iš raundo sėklos, todėl visiems vienodos
+  const VAR = new Map();
+  G.variant = function (m0, seed) {
+    const key = m0.id + seed; if (VAR.has(key)) return VAR.get(key); const base = G.prepareMap(m0), r = G.rng((seed ^ 0x2f6e2b1) >>> 0), X = base.w / 2, Z = base.d / 2, r2 = v => Math.round(v * 20) / 20; let out = base;
+    const side = p => Math.abs(Math.sin(p.yaw || 0)) > .5, rect = p => {
+      if (p.t === 'conv') return [p.x, p.z, 1.12, 1.12]; if (p.t === 'piano') return [p.x, p.z, 1.35, 1.6]; if (p.front) return [p.x, Z - .3, .85, .3];
+      if (p.t === 'statue') { const c = base.rot(p, 0, .25); return side(p) ? [c.x, c.z, .8, 1.2] : [c.x, c.z, 1.2, .8]; }
+      const [w, d] = { bar: [3.1, 2.55], shelf: [2, 1.2], window: [1.9, 1.05], painting: [1.8, 1.7] }[p.t]; return side(p) ? [Math.sign(p.x) * (X - d / 2), p.z, d / 2, w / 2] : [p.x, -Z + d / 2, w / 2, d / 2];
+    }, hit = (a, b) => Math.abs(a[0] - b[0]) < a[2] + b[2] - .001 && Math.abs(a[1] - b[1]) < a[3] + b[3] - .001;
+    const fix = [...base.places.filter(p => p.t !== 'conv' && p.t !== 'statue').map(rect), ...(base.decor || []).map(d => [d.x, d.z, d.w / 2 + .35, d.d / 2 + .35]), ...[...(base.pillars || []), ...(base.plants || [])].map(p => [p.x, p.z, .4, .4])];
+    const block = m => m.places.filter(p => p.t === 'painting' && !p.far && G.isSpec(m, p)).reduce((b, p) => { const cz = Z + Math.max(6, m.w * .6); return Math.min(b, m.places.reduce((n, o) => n + (o === p || o.t === 'window' ? 0 : o.slots.filter(q => { const k = (cz - q.z) / (cz - p.z); return q.z > p.z + .8 && Math.abs(p.x * k - q.x) < .75 && 2.6 - 1.3 * k < 1.7; }).length), 0)); }, 99), b0 = block(base);
+    const want = r() < .55; // pusė raundų – su šonu pasuktu stalu
+    for (let a = 0; a < 2600 && out === base; a++) {
+      const P = base.places.map(({ slots, far, ...p }) => ({ ...p })), T = P.filter(p => p.t === 'statue'), C = P.filter(p => p.t === 'conv'), R = fix.slice(); let ok = true;
+      for (const p of T) { let f = 0; for (let k = 0; k < 40 && !f; k++) { p.yaw = a < 1900 ? want ? r.pick([PI / 2, -PI / 2]) : PI : r.pick([PI, PI / 2, -PI / 2]); const s = side(p); p.x = r2(r.range(-X + (s ? .8 : 1.3), X - (s ? .8 : 1.3))); p.z = r2(r.range(-Z + (s ? 1.3 : 1.3), Z - (s ? 1.4 : 1))); const q = rect(p); if (!R.some(o => hit(q, o))) { R.push(q); f = 1; } } if (!f) { ok = false; break; } }
+      if (!ok) continue; const mv = []; for (const p of C) { const q = rect(p); if (a % 3 && r() < .5 || R.some(o => hit(q, o))) mv.push(p); else R.push(q); }
+      for (const p of mv) { let f = 0; for (let k = 0; k < 30 && !f; k++) { p.x = r2(r.range(-X + 1.2, X - 1.2)); p.z = r2(r.range(-Z + 1.2, Z - 1.2)); const q = rect(p); if (!R.some(o => hit(q, o))) { R.push(q); f = 1; } } if (!f) { ok = false; break; } }
+      if (!ok) continue; const m = G.prepareMap({ ...base, places: P, variant: 1, ready: false }), S = m.places.flatMap(p => p.slots.map(q => [q.x, q.z, p.id])); if (block(m) > b0) continue;
+      if (S.some((q, i) => S.some((o, j) => j < i && o[2] !== q[2] && Math.hypot(o[0] - q[0], o[1] - q[1]) < .55))) continue;
+      const free = (x, z, d) => Math.abs(x) <= X - d && Math.abs(z) <= Z - d && !m.obst.some(o => Math.abs(x - o.x) < o.w / 2 + d && Math.abs(z - o.z) < o.d / 2 + d); if (S.some(q => !free(q[0], q[1], .2))) continue;
+      const E = .2, nx = Math.round(m.w / E), nz = Math.round(m.d / E), see = new Uint8Array(nx * nz), fr = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && free((i + .5) * E - X, (j + .5) * E - Z, .3), st = []; for (let i = 0; i < nx * nz && !st.length; i++) if (fr(i % nx, Math.floor(i / nx)) && Math.hypot((i % nx + .5) * E - X - S[0][0], (Math.floor(i / nx) + .5) * E - Z - S[0][1]) < .4) { st.push(i); see[i] = 1; }
+      while (st.length) { const c = st.pop(), i = c % nx, j = (c - i) / nx; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (j + v) * nx + i + u; if (fr(i + u, j + v) && !see[n]) { see[n] = 1; st.push(n); } } }
+      if (S.some(q => { const i = Math.floor((q[0] + X) / E), j = Math.floor((q[1] + Z) / E); for (let u = -2; u < 3; u++) for (let v = -2; v < 3; v++) if (i + u >= 0 && i + u < nx && j + v >= 0 && j + v < nz && see[(j + v) * nx + i + u]) return false; return true; })) continue;
+      out = m;
+    }
+    VAR.set(key, out); if (VAR.size > 8) VAR.delete(VAR.keys().next().value); return out;
+  };
+
   // Viešai žinoma vakarėlio sudėtis: iš bendros sėklos ją atkuria abu žaidėjai
   G.makeParty = function (seed, cfg) {
     const r = G.rng(seed);
     const ids = r.shuffle(G.GUESTS.map((_, i) => i)).slice(0, cfg.guests);
-    const map = G.prepareMap(G.MAPS[cfg.map] || G.MAPS[0]);
+    const map = G.variant(G.MAPS[cfg.map] || G.MAPS[0], seed);
     const looks = [G.AMBASSADOR, ...ids.map(i => G.GUESTS[i]), G.WAITER];
-    const sp = G.SPECIALS[map.id], missions = r.shuffle(G.MISSION_IDS).slice(0, sp && cfg.of ? cfg.of - 1 : cfg.of);
-    missions.sort((a, b) => G.MISSION_IDS.indexOf(a) - G.MISSION_IDS.indexOf(b)); if (sp && cfg.of) missions.push(sp.id);
+    const sp = G.SPECIALS[map.id], all = sp ? [...G.MISSION_IDS, sp.id] : G.MISSION_IDS, pool = cfg.ms ? all.filter((_, i) => cfg.ms >> i & 1) : all, missions = r.shuffle(pool).slice(0, cfg.of); // cfg.ms – savininko pažymėtos misijos (bitai G.MISSION_IDS tvarka, paskutinis – salės ypatinga); 0 – visos vienodai galimos
+    missions.sort((a, b) => all.indexOf(a) - all.indexOf(b));
     const statues = []; for (let i = 0; i < map.nStatues; i++) statues.push(i % 3 === 0 ? r.int(6) : (statues[i - 1] + 1 + r.int(2)) % 6);
     return { map, looks, missions, statues, v: G.vary(seed) };
   };

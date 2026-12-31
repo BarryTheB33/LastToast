@@ -62,7 +62,11 @@
   }
   const K = {
     // prie stiebo visada kabo vėliava; vėjo gūsis ją išskleidžia per visą langą
-    flag: X => cloth(X, [{ H: 3.1, y: 3.75, map: G.canvasTex(820, 300, (x, w, h) => { ['#4b2a7a', '#f3e7c8', '#1f7a78'].forEach((c, i) => { x.fillStyle = c; x.fillRect(0, i * h / 3, w, h / 3 + 1); }); x.fillStyle = '#e8b64c'; x.beginPath(); x.arc(w / 2, h / 2, 68, 0, 7); x.fill(); x.fillStyle = '#4b2a7a'; x.beginPath(); x.arc(w / 2, h / 2, 58, 0, 7); x.fill(); x.fillStyle = '#f3e7c8'; for (let i = 0; i < 5; i++) { x.save(); x.translate(w / 2, h / 2); x.rotate(i / 5 * 2 * PI); x.beginPath(); x.moveTo(0, -46); x.lineTo(12, -14); x.lineTo(-12, -14); x.fill(); x.restore(); } x.beginPath(); x.arc(w / 2, h / 2, 17, 0, 7); x.fill(); }) }]),
+    flag: X => cloth(X, [{ H: 3.1, y: 3.75, map: G.canvasTex(820, 300, (x, w, h) => { // staigmena: linkėjimai iš Arstotzkos
+      x.fillStyle = '#a3231f'; x.fillRect(0, 0, w, h); x.fillStyle = '#1d1a1c'; x.fillRect(0, 0, w, 16); x.fillRect(0, h - 16, w, 16); x.fillStyle = '#f0dfb4'; const q = 12, y0 = 30;
+      ['1', '11', '11.......11', '1......1111', '11...111111', '11111111111', '1111111111', '111111111.1', '1111111.11', '11111.11', '111.1', '11', '111', '1111', '1.1.1'].forEach((r, j) => [...r].forEach((c, k) => { if (c === '1') for (const d of k ? [-k, k] : [0]) x.fillRect(w / 2 + (d - .5) * q, y0 + j * q, q + .5, q + .5); })); x.fillRect(w / 2 + 1.5 * q, y0 + q, q, q); x.fillStyle = '#a3231f'; x.fillRect(w / 2 + 2, y0 + q + 2, 6, 6);
+      x.fillStyle = '#f0dfb4'; x.font = '800 40px Outfit, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('GLORY TO ARSTOTZKA', w / 2, h - 46);
+    }) }]),
     tour: X => K.bus(X, { c: '#f0a81e', t: 'EKSKURSIJA Į MUZIEJŲ', bg: '#1f4f78', fg: '#fff3cf', dot: '#ffcf4a' }),
     // mados namų šilko audiniai, pakabinti ant stiebo prie vitrinos
     silk: X => cloth(X, ['#ff5fa2', '#fff0f6', '#7a2bd0'].map((c, i) => ({ H: 1.3, y: 3.85 - i * 1.05, c, ph: i * 1.7, amp: 1.7 }))),
@@ -146,10 +150,9 @@
       const R = h + 2.3, A = R + 3.6, still = build(a => { const ir = mat('#5d6472'), y = mat('#f2b52e'); for (const s of [-1, 1]) { const x = s * W / 2; a(box(x, (R + A) / 2, -2.5, .2, A - R, .2), y); a(box(x, A, -1.2, .18, .18, 2.8), y); a(box(x, R + .15, -2.6, .8, .3, 1), ir); a(new T.BoxGeometry(.12, 2, .12).rotateX(.8).translate(x, A - .75, -1.8), y); } }), rp = [-1, 1].map(s => { const m = new T.Mesh(new T.CylinderGeometry(.03, .03, 1, 6).translate(0, -.5, 0), mat('#5d6472')); m.position.set(s * W / 2, A, 0); still.add(m); return m; }), T0 = R + .2, B0 = -5.2; let at = 0;
       return { g, still, perm: 1, tick(k, dir, t) { let p = at; if (k !== null) { p = .5 + .5 * ease(G.clamp((k + .08) / 1.16, 0, 1), .22); if (dir < 0) p = 1 - p; at = Math.round(p); } g.position.set(0, T0 + (B0 - T0) * p, 0); g.rotation.z = Math.sin(t * 2) * .012 * (k === null ? .2 : 1); for (const m of rp) m.scale.y = A - g.position.y - 1.05; } };
     },
-    // šviesų gedimas: langas iš lauko užtemsta. Mirksi iki 3 kartų per sekundę ir ne staigiai, kad nevargintų akių. dim – kiek pritemdyti šnipo vaizdą
-    lamps(X, low, h) {
-      const m = new T.Mesh(new T.PlaneGeometry(X * 2 - .1, h), new T.MeshBasicMaterial({ color: '#000', transparent: true, fog: false })), g = new T.Group(), lit = new T.Color('#6b4524'), blk = new T.Color('#050305'); m.position.set(0, h / 2, -2.16); m.renderOrder = 5; g.add(m);
-      const wob = t => { const a = .5 + .5 * Math.sin(t * 13.5) , b = .5 + .5 * Math.sin(t * 5.1 + 1); return a * (.45 + .55 * b); }, o = { g, lamp: 1, dim: 0, m, tick(k, dir, t) { const s = k * 5.4, on = G.clamp((s + 1.6) / 1.2, 0, 1) * G.clamp((5.4 - s) / .3, 0, 1), full = s > .12 && s < 5.26, w = wob(t); o.dim = on * w; m.material.opacity = full ? 1 : on * w * .85; m.material.depthWrite = full; m.material.color.copy(blk).lerp(lit, full ? 1 - w : 0); } }; return o;
+    // šviesų gedimas: salės lempos užgęsta ir vėl įsižiebia maždaug kartą per sekundę, ne staigiai, kad nevargintų akių. dark – kiek dabar tamsu (0–1)
+    lamps() {
+      const o = { g: new T.Group(), lamp: 1, dark: 0, tick(k, dir, t) { o.dark = G.lampDark(k * 5.4, t); } }; return o;
     },
   };
 
@@ -158,7 +161,7 @@
     const root = new T.Group(), low = G.LOW[map.id], L = (G.PASS[map.id] || []).map(p => { const o = K[p.k](map.w / 2, low, map.h); o.g.visible = !!o.perm; root.add(o.g); if (o.still) root.add(o.still); return o; }); root.position.set(0, 0, map.d / 2 + 2.1); let warm = 3;
     if (map.id === 'laivas') root.add(build(a => { const m = mat('#c99a3a', { metalness: .5 }), dk = mat('#191521'); for (const s of [-1, 1]) { const x = s * (map.w / 2 + 2.4); a(cyl(x, .9, -1.7, .2, .7), m); a(cyl(x, .9, -1.35, .3, .14), m); a(cyl(x, .9, -1.27, .2, .02), dk); } })); // garo vamzdžiai
     return { root, L, ghost: false, show(o, t, spy) { // o = [pradžia, kuris, kryptis]; spy – šnipo vaizdas: trukdis matomas, bet permatomas (sluoksnis 1, view.js jį uždeda atskirai)
-      const p = o && G.PASS[map.id][o[1]], k = p ? (t - o[0] - G.PASS_WARN) / p.d : -9, ok = !!p && k <= 1 + G.PASS_TAIL / p.d; let glow = 0; L.forEach((q, i) => { const on = ok && i === o[1], gh = on && spy; if (!!q.gh !== gh) { q.gh = gh; q.g.traverse(m => m.layers.set(gh ? 1 : 0)); } q.g.visible = on || !!q.perm; if (q.lamp) { q.m.visible = !spy; if (on && spy) glow = 1; } if (on || q.perm) q.tick(on ? k : null, on ? o[2] : 0, t); else if (warm > 0) { q.g.visible = true; q.g.position.y = -60; q.g.traverse(m => { m.frustumCulled = false; }); } }); if (warm > 0 && !--warm) L.forEach(q => { if (!q.perm) { q.g.position.y = 0; q.g.visible = false; } });
-      this.ghost = ok && spy && !glow; this.dim = glow ? L[o[1]].dim : 0; return p && k <= 1 ? { p, k, id: o[0] } : null; } };
+      const p = o && G.PASS[map.id][o[1]], k = p ? (t - o[0] - G.PASS_WARN) / p.d : -9, ok = !!p && k <= 1 + G.PASS_TAIL / p.d; let glow = 0; L.forEach((q, i) => { const on = ok && i === o[1], gh = on && spy; if (!!q.gh !== gh) { q.gh = gh; q.g.traverse(m => m.layers.set(gh ? 1 : 0)); } q.g.visible = on || !!q.perm; if (q.lamp && on) glow = 1; if (on || q.perm) q.tick(on ? k : null, on ? o[2] : 0, t); else if (warm > 0) { q.g.visible = true; q.g.position.y = -60; q.g.traverse(m => { m.frustumCulled = false; }); } }); if (warm > 0 && !--warm) L.forEach(q => { if (!q.perm) { q.g.position.y = 0; q.g.visible = false; } });
+      this.ghost = ok && spy && !glow; this.dark = glow ? L[o[1]].dark : 0; return p && k <= 1 ? { p, k, id: o[0] } : null; } };
   };
 })();

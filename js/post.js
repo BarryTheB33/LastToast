@@ -22,7 +22,7 @@
       this.mC = mat(W + `uniform sampler2D tC, tA, tB; uniform vec2 px, pa; uniform float ln, ao, vig, asp; void main() {
         vec3 c = texture2D(tC, u).rgb; float m = w(u), z = 1. / m; vec2 e = px * ln;
         if (ao > 0.) { float a = 0.; for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) a += texture2D(tA, u + (vec2(float(x), float(y)) - 1.5) * pa).r; a /= 16.; c *= mix(vec3(1.), mix(vec3(.3, .2, .34), vec3(1.), smoothstep(.0, .92, a)), ao * (1. - smoothstep(20., 42., z))); }
-        if (ln > 0.) { float h = 2. * m - w(u - vec2(e.x, 0.)) - w(u + vec2(e.x, 0.)), v = 2. * m - w(u - vec2(0., e.y)) - w(u + vec2(0., e.y)); float k = max(h, v) / m; c = mix(c, vec3(.018, .007, .014), smoothstep(.022, .07, k) * .88 * (1. - smoothstep(16., 40., z))); }
+        if (ln > 0.) { float h = 2. * m - w(u - vec2(e.x, 0.)) - w(u + vec2(e.x, 0.)), v = 2. * m - w(u - vec2(0., e.y)) - w(u + vec2(0., e.y)); float k = max(h, v) / m; c = mix(c, min(c, vec3(.018, .007, .014)), smoothstep(.022, .07, k) * .88 * (1. - smoothstep(16., 40., z))); }
         c += texture2D(tB, u).rgb * .42; vec2 q = (u - .5) * vec2(min(asp, 1.6), 1.); c *= 1. - vig * smoothstep(.28, 1.05, length(q) * 1.1);
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
@@ -44,7 +44,7 @@
       const rt = () => new T.WebGLRenderTarget(4, 4, { depthBuffer: false }); this.a = rt(); this.a2 = rt(); this.b = rt(); this.b2 = rt();
       this.mD = mat('uniform sampler2D t; uniform vec2 s; void main() { gl_FragColor = vec4((texture2D(t, u + s).rgb + texture2D(t, u - s).rgb + texture2D(t, u + vec2(s.x, -s.y)).rgb + texture2D(t, u + vec2(-s.x, s.y)).rgb) * .25, 1.); }', { t: U(null), s: U(new T.Vector2()) });
       this.mG = mat('uniform sampler2D t; uniform vec2 s; void main() { vec3 c = texture2D(t, u).rgb * .2042; c += (texture2D(t, u + s).rgb + texture2D(t, u - s).rgb) * .1802; c += (texture2D(t, u + s * 2.).rgb + texture2D(t, u - s * 2.).rgb) * .1238; c += (texture2D(t, u + s * 3.).rgb + texture2D(t, u - s * 3.).rgb) * .0663; c += (texture2D(t, u + s * 4.).rgb + texture2D(t, u - s * 4.).rgb) * .0276; gl_FragColor = vec4(c, 1.); }', { t: U(null), s: U(new T.Vector2()) });
-      this.mC = mat('uniform sampler2D tA, tB; uniform float asp, rad, k, b; void main() { float d = length((u - .5) * vec2(asp, 1.)) / rad, m = smoothstep(1., 1.9, d); vec3 c = mix(texture2D(tA, u).rgb, texture2D(tB, u).rgb, smoothstep(.25, .8, m) * b) * (1. - .12 * m); gl_FragColor = vec4(c, smoothstep(0., .3, m) * k); }', { tA: U(this.a.texture), tB: U(this.b.texture), asp: U(1), rad: U(.28), k: U(1), b: U(1) }, { transparent: true });
+      this.mC = mat('uniform sampler2D tA, tB, tS; uniform vec2 px; uniform float asp, rad, k, b; void main() { float d = length((u - .5) * vec2(asp, 1.)) / rad, m = smoothstep(1., 1.9, d); vec3 c = mix(texture2D(tA, u).rgb, texture2D(tB, u).rgb, smoothstep(.25, .8, m) * b); float w = smoothstep(0., .3, m) * k; if (w < .004) discard; vec3 n = vec3(0.); /* pereinant didėja sulietumo spindulys, o ne persidengia du vaizdai: kitaip žmonės dvejintųsi */ for (int i = 0; i < 16; i++) { float a = float(i) * 2.39996; n += texture2D(tS, u + vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / 16.) * w * px).rgb; } c = mix(n / 16., c, smoothstep(.6, 1., w)); gl_FragColor = vec4(c * (1. - .12 * m * k), 1.); }', { tS: U(null), px: U(new T.Vector2()), tA: U(this.a.texture), tB: U(this.b.texture), asp: U(1), rad: U(.28), k: U(1), b: U(1) }, { transparent: true });
     }
     pass(m, t, src, x, y) { if (src) { m.uniforms.t.value = src; m.uniforms.s.value.set(x, y); } this.quad.material = m; this.r.setRenderTarget(t); this.r.render(this.sc, this.cam); }
     render(rad, k, f = 1) { // f – stiprumas: 0 nėra, 1 įprastas, 2 stipriausias; rad – ryškaus apskritimo spindulys ekrano aukščio dalimis
@@ -52,7 +52,7 @@
       if (this.W !== W || this.H !== H) { this.W = W; this.H = H; if (this.src) this.src.dispose(); this.src = new T.FramebufferTexture(W, H); this.src.minFilter = this.src.magFilter = T.LinearFilter; for (const [t, d] of [[this.a, 4], [this.a2, 4], [this.b, 8], [this.b2, 8]]) t.setSize(Math.max(2, Math.floor(W / d)), Math.max(2, Math.floor(H / d))); }
       const sh = r.shadowMap.autoUpdate, ac = r.autoClear; r.shadowMap.autoUpdate = false; r.setRenderTarget(null); r.copyFramebufferToTexture(this.o0 = this.o0 || new T.Vector2(), this.src);
       this.pass(this.mD, this.a, this.src, 1 / W, 1 / H); const e = f * f, l = .0009 * e, h = .0018 * e; k *= Math.min(1, f * 2.5); this.pass(this.mG, this.a2, this.a.texture, l / q, 0); this.pass(this.mG, this.a, this.a2.texture, 0, l); this.pass(this.mG, this.b2, this.a.texture, h / q, 0); this.pass(this.mG, this.b, this.b2.texture, 0, h);
-      const c = this.mC.uniforms; c.asp.value = q; c.rad.value = rad; c.k.value = k; c.b.value = Math.min(1, f * f); r.autoClear = false; this.pass(this.mC, null); r.autoClear = ac; r.shadowMap.autoUpdate = sh;
+      const c = this.mC.uniforms; c.asp.value = q; c.rad.value = rad; c.k.value = k; c.tS.value = this.src; { const p = Math.max(4, H * .0055) * Math.max(.5, e); c.px.value.set(p / W, p / H); } c.b.value = Math.min(1, f * f); r.autoClear = false; this.pass(this.mC, null); r.autoClear = ac; r.shadowMap.autoUpdate = sh;
     }
   }
   G.Post = Post; G.Focus = Focus;

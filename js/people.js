@@ -22,7 +22,7 @@
     // medžiaga: visai matinė, be blizgesio; metalui lieka švelnus atspindys
     mat(tex) {
       const m = new T.MeshStandardMaterial({ map: tex,  roughness: 1, metalness: 0 });
-      m.onBeforeCompile = q => {
+      m.onBeforeCompile = q => { G.roomDark(q);
         q.vertexShader = 'attribute vec4 mt; varying vec4 vMt;\n' + q.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvMt = mt;');
         q.fragmentShader = 'varying vec4 vMt;\n' + q.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(1., .5, vMt.y);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= vMt.y * .5; reflectedLight.indirectSpecular *= vMt.y;');
       };

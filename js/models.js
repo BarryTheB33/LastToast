@@ -36,9 +36,17 @@
   }
   const dark = (c, k = .7) => '#' + C(c).multiplyScalar(k).getHexString();
 
-  const DOWN = V(0, -1, 0), q1 = new T.Quaternion(), q2 = new T.Quaternion(), v1 = V(), v2 = V(), v3 = V(), v4 = V();
+  const DOWN = V(0, -1, 0), q1 = new T.Quaternion(), q2 = new T.Quaternion(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V();
   const EMPTY = new T.BufferGeometry(); EMPTY.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0], 3)); const AP = 38 * PI / 180;
   const J0 = { sh: [.18, 1.385, -.01], el: [.34, 1.18, -.01], wr: [.49, .99, -.01], th: [.1, .92, 0], kn: [.1, .5, .02], an: [.09, .08, 0], neck: [0, 1.46, 0], head: [0, 1.53, .02], g1: [.55, .91, 0], g2: [.57, .88, 0], tb: [.51, .95, .04], my: 1.56, eY: 1.62, top: 1.74 };
+  // rankinis laikrodis ant viršutinės kairio riešo pusės: matomas tik kol į jį žiūrima. Dirželis prigludęs: ploniausia riešo vieta išmatuojama iš paties veikėjo modelio
+  function wristWatch(o) {
+    const P = o.mesh.geometry.attributes.position, I = o.mesh.skeleton.boneInverses[5], v = new T.Vector3(), Q = []; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(I); if (Math.abs(v.y) < .06 && Math.hypot(v.x, v.z) < .085) Q.push([v.x, v.y, v.z]); }
+    let b = null; for (let y = -.012; y < .036; y += .004) { const L = Q.filter(q => Math.abs(q[1] - y) < .009); if (L.length < 6) continue; const X = L.map(q => q[0]), Z = L.map(q => q[2]), x0 = Math.min(...X), x1 = Math.max(...X), z0 = Math.min(...Z), z1 = Math.max(...Z), c = { y, x: (x0 + x1) / 2, z: (z0 + z1) / 2, rx: (x1 - x0) / 2, rz: (z1 - z0) / 2 }; if (!b || c.rx * c.rz < b.rx * b.rz) b = c; } b = b || { y: .01, x: 0, z: 0, rx: .026, rz: .026 };
+    const g = new T.Group(), add = (to, geo, c, r = .5, m = 0) => { const e = new T.Mesh(geo, new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, side: T.DoubleSide })); to.add(e); return e; }, R = Math.max(.015, Math.min(.021, b.rz * .72)); g.position.set(b.x, b.y, b.z);
+    add(g, new T.CylinderGeometry(1, 1, .013, 24, 1, true).scale(b.rx + .0025, 1, b.rz + .0025), '#3a2016', .8); const f = new T.Group(); f.position.x = b.rx + .003; f.rotation.z = -PI / 2; g.add(f);
+    add(f, new T.CylinderGeometry(R, R * 1.06, .008, 24), '#f3c25c', .3, .7); add(f, new T.CylinderGeometry(R * .8, R * .8, .003, 24), '#fdf6e3').position.y = .004; for (const [l, a] of [[.68, .6], [.5, 2.7]]) { const e = add(f, new T.BoxGeometry(R * .15, .002, R * l).translate(0, 0, R * l / 2), '#170711'); e.position.y = .006; e.rotation.y = a; } return g;
+  }
   class Person {
     constructor(L, i) {
       this.L = L; this.root = new T.Group(); this.ph = i * 1.7; this.seed = i * 2.13; this.headY = 0; this.headX = 0; this.lean = 0; this.leanZ = 0; this.act = 0; this.an = -1; this.at = 0; this.props = {}; this.fall = 0; this.hipd = 0; this.sp = 0; this.gL = this.gR = .15;
@@ -60,7 +68,7 @@
       const o = s > 0 ? 3 : 6, sh = this.b[o].rp, l1 = this.l1, l2 = this.l2;
       v1.copy(tgt).sub(sh); let d = v1.length(); const mx = l1 + l2 - .004; if (d > mx) { v1.multiplyScalar(mx / d); d = mx; } d = Math.max(d, .12);
       v2.copy(v1).normalize(); const c = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), a = Math.acos(G.clamp(c, -1, 1));
-      { const u = G.clamp((tgt.y - sh.y + .02) / .1, 0, 1) * G.clamp((.24 - tgt.z) / .08, 0, 1); v3.set(s * (.55 + .2 * u), -.75 + .15 * u, -.45 + 1.15 * u); } /* ranka prie galvos: alkūnė eina į priekį ir šoną, ne už nugaros */ v3.addScaledVector(v2, -v3.dot(v2)).normalize();
+      { const u = G.clamp((tgt.y - sh.y + .02) / .1, 0, 1) * G.clamp((.24 - tgt.z) / .08, 0, 1); v3.set(s * (.55 + .2 * u), -.75 + .15 * u, -.45 + 1.15 * u); } if (s > 0 && this.pk) v3.lerp(v5.set(1, -.3, .2), this.pk); /* ranka prie galvos: alkūnė eina į priekį ir šoną, ne už nugaros */ v3.addScaledVector(v2, -v3.dot(v2)).normalize();
       v4.copy(v2).multiplyScalar(Math.cos(a)).addScaledVector(v3, Math.sin(a)); q1.setFromUnitVectors(DOWN, v4);
       this.b[o].quaternion.copy(q1); v3.copy(v4).multiplyScalar(l1); v1.sub(v3).normalize(); q2.setFromUnitVectors(DOWN, v1);
       this.b[o + 1].quaternion.copy(q1).invert().multiply(q2); this.b[o + 2].rotation.set(twist, roll * s * .5, 0); if (roll) this.b[o + 1].quaternion.multiply(q2.setFromAxisAngle(v3.set(0, 1, 0), roll * s * .5));
@@ -72,7 +80,7 @@
       this.rk = s.drink ? G.clamp((this.rk || 0) + (s.rh ? dt : -dt) / .45, 0, 1) : 0; const rb = s.drink && this.rk >= .5 ? s.drink : 0; // rb – taurė dešinėje rankoje
       const t = this.at, a = this.act, lb = rb ? 0 : s.drink, J = this.J, T0 = s.t + this.seed, w = J.w, br = Math.sin(T0 * 1.7) * .006, fat = this.L.b;
       this.sp += ((s.dist > .0005 ? 1 : 0) - this.sp) * (1 - Math.exp(-dt * 8)); const sp = this.sp; this.ph += s.dist * 2 * PI / 1.3; const sn = Math.sin(this.ph);
-      let R = [-w, .86, .03], L = [w, .86, .03], hx = 0, hy = G.clamp(s.gaze || 0, -.9, .9), ln = 0, lz = Math.sin(T0 * .45) * .012, tw = 0, twL = 0, fd = .11 * (fat - 1) + .02;
+      let R = [-w, .86, .03], L = [w, .86, .03], hx = 0, hy = G.clamp(s.gaze || 0, -.9, .9), ln = 0, lz = Math.sin(T0 * .45) * .012, tw = 0, twL = 0, rlL = 0, pk = 0, fd = .11 * (fat - 1) + .02;
       const bump = (t0, d) => t < t0 || t > t0 + d ? 0 : Math.sin((t - t0) / d * PI);
       R[2] += sn * .17 * sp; L[2] -= sn * .17 * sp; R[1] += Math.abs(sn) * .02 * sp; L[1] += Math.abs(sn) * .02 * sp;
       if (this.L === G.WAITER) { L = [.24, 1.2, .3]; }
@@ -83,7 +91,7 @@
       if (a === A.TALK) { const g = Math.sin(T0 * 3.1) * .5 + Math.sin(T0 * 5.3) * .3, on = Math.sin(T0 * .9) > -.3 ? 1 : 0; if (!s.hold && !rb && on) R = [-w - .03 + g * .04, 1.13 + g * .07, .25 + fd + Math.sin(T0 * 2.3) * .05]; if (!lb && on && Math.sin(T0 * .6) > .2) L = [w + .02 - g * .04, 1.1 - g * .05, .24 + fd]; hx = Math.sin(T0 * 4.6) * .05; lz += Math.sin(T0 * 2.2) * .02; }
       if (a === A.LAUGH) { const k = bump(0, 1.6); hx = -.25 * k; ln = Math.sin(t * 17) * .025 * k - .05 * k; if (!s.hold && !rb) R = [-.05, mix(.95, 1.16, k), .2 + fd]; }
       if (a === A.SIP) { const k = sst(0, .45, t) * sst(1.6, 1.15, t); L = [mix(w - .04, .045, k), mix(1.13, 1.47, k), mix(.24 + fd, this.J.sh.x > .19 ? .212 : .185, k)]; hx = -.16 * k; twL = .5 * k; }
-      if (a === A.WATCH) { const k = sst(0, .35, t) * sst(1.65, 1.3, t); if (!lb) { L = [mix(w, .06, k), mix(.9, 1.24, k), .26 + fd]; hx = .4 * k; hy = .15 * k; } else { R = [mix(-w, -.06, k), mix(.9, 1.24, k), .26 + fd]; hx = .4 * k; } }
+      const wt = t - (s.drink ? .5 : 0); if (a === A.WATCH) { const k = sst(0, .35, wt) * sst(1.65, 1.3, wt); if (!lb) L = [mix(w, .05, k), mix(.9, 1.22, k), mix(.03, .27 + fd, k)]; rlL = -2 * k; hy = .1 * k; hx = .42 * k; } // delnas žemyn: laikrodis ant viršutinės riešo pusės; taurė prieš tai perimama į dešinę
       if (a === A.REACH) { const k = bump(0, .85); R = [-.12, mix(1.16, 1.04, k), mix(.3, .52, k)]; ln = .16 * k; hx = .25; }
       if (a === A.LOUPE) { const k = sst(0, .4, t / (s.k || 1)) * sst(2.5, 2.1, t / (s.k || 1)), m = t * 3; R = [mix(-.1, -.09, k), mix(1.22, 1.13, k), mix(.3, .38, k) + fd]; if (!lb) L = [mix(w, .1, k) + Math.sin(m) * .012 * k, mix(.9, 1.33, k), mix(.1, .33, k) + fd]; hx = .3 * k; ln = .03 * k; }
       if (a === A.INSPECT) { const k = bump(0, 1.5); R = [-.07, mix(1.22, 1.33, k), .31 + fd]; hx = .24; }
@@ -116,6 +124,7 @@
         if (s.from ? tq > 1.18 && tq < 1.9 : tq > .2 && tq <= 1.18) item = ['money', q];
       }
       if (a === A.EAR) { const q = !lb ? 1 : -1, k = sst(0, .35, t) * sst(1.3, .95, t), b0 = base(q), g = [q * .15, 1.535 * J.sh.y / 1.42 + Math.sin(t * 24) * .014, .1]; set(q, b0.map((v, i) => mix(v, g[i], k))); lz -= q * .05 * k; } // nežymus signalas: pasikrapšto ausį
+      if (a === A.RADIO) { const k = sst(0, .4, wt) * sst(2, 1.6, wt), Y = [-.045, -.045, .165, -3.9]; pk = k; if (!lb) L = [mix(w, Y[0], k), mix(.9, J.my + Y[1], k), mix(.03, Y[2], k) + .2 * k * (1 - k)]; rlL = Y[3] * k; hy = .06 * k; hx = (.2 + Math.sin(T0 * 8) * .035) * k; } // laikrodis su mikrofonu keliamas prie burnos ir į jį kalbama; taurė prieš tai perimama į dešinę
       if (a === A.NOD) hx = .5 * bump(.05, .75); // ryšininkas vieną kartą linkteli
       if (a === A.LIST) { const g = [.05, 1.2, .5 + fd], b0 = L; L = way([[0, b0], [.4, g], [.55, g], [.85, show(1)], [1.25, pocket(1)], [1.4, pocket(1)], [1.8, g], [2.1, [w - .04, 1.13, .24 + fd]]]); ln = .07 * bump(0, 2.1); if (tk > .42 && tk < 1.28) item = ['sheet', 1]; }
       if ((a === A.TAKE || a === A.STEAL) && s.sp) {
@@ -173,7 +182,7 @@
       const e = 1 - Math.exp(-dt * 10), e2 = 1 - Math.exp(-dt * 6);
       this.R.lerp(v1.set(...R), e); this.Lh.lerp(v1.set(...L), e); this.headX += (hx - this.headX) * e2; this.headY += (hy - this.headY) * e2 * .7; this.lean += (ln - this.lean) * e2; this.leanZ += (lz - this.leanZ) * e2; this.hipd += (crouch - this.hipd) * e2; this.tL = (this.tL || 0) + (twL - (this.tL || 0)) * e;
       const b = this.b; b[1].rotation.set(this.lean + .02 * sp, sn * .07 * sp + this.headY * .25, this.leanZ); b[2].rotation.set(this.headX + br, this.headY, 0);
-      this.arm(1, this.Lh, this.tL, this.L === G.WAITER && a !== A.DEAD ? PI / 2 : 0); this.arm(-1, this.R);
+      this.pk = (this.pk || 0) + (pk - (this.pk || 0)) * e; this.arm(1, this.Lh, this.tL, this.L === G.WAITER && a !== A.DEAD ? PI / 2 : this.rL = (this.rL || 0) + (rlL - (this.rL || 0)) * e); this.arm(-1, this.R);
       const sk = this.L.dress === 'gown' ? .62 : 1, bend = Math.asin(Math.min(1, this.hipd / .8)) * 2.2;
       for (const [k, i] of [[1, 9], [-1, 12]]) { const q = sn * k; b[i].rotation.set(-q * .46 * sp * sk - bend, 0, k * -.012); b[i + 1].rotation.x = (Math.max(0, Math.cos(this.ph) * k) * .75 + .06) * sp * sk + bend * 1.9; b[i + 2].rotation.x = (q * .22) * sp - bend * .9; }
       b[0].position.y = J.hipY - this.hipd + Math.abs(Math.cos(this.ph)) * .018 * sp - .01 * sp; b[0].rotation.set(0, 0, sn * .02 * sp);
@@ -183,6 +192,7 @@
       for (const [q, i, s1] of [[this.gL, 15, 1], [this.gR, 18, -1]]) { b[i].rotation.z = -s1 * q * .75; b[i + 1].rotation.z = -s1 * q * 1.15; b[i + 2].rotation.set(0, 0, -s1 * q * .45); }
       // daiktai rankose
       for (const k in this.props) this.props[k].visible = false;
+      if ((a === A.WATCH || a === A.RADIO) && wt > .08 && wt < (a === A.RADIO ? 2 : 1.65)) this.prop('wr', () => wristWatch(this), 5).visible = true;
       if (s.drink && a !== A.DEAD) { const gb = rb ? 6 : 3, g = this.prop('glass' + (s.dk || 0) + (rb ? 'R' : ''), () => { const o = G.mk.hand(s.dk || 0); if (rb) o.position.x *= -1; return o; }, gb + 2), { w: c, y0, cone } = g.userData; g.visible = true; c.visible = s.drink < 4; const f = Math.max(.25, (4 - s.drink) / 3); c.scale.set(cone ? f : 1, f, cone ? f : 1); c.position.y = y0 * (1 - f); this.tip = (this.tip || 0) + ((a === A.SIP && t > .3 && t < 1.25 ? -.95 : 0) - (this.tip || 0)) * e; g.quaternion.copy(b[gb].quaternion).multiply(b[gb + 1].quaternion).multiply(b[gb + 2].quaternion).invert().multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), this.tip)); }
       if (item) { const [n, q] = item, i = q > 0 ? 5 : 8, g = this.prop(n + (q > 0 ? 'L' : 'R'), () => { const o = new T.Group(), m = n.startsWith('st') ? G.mk.statue(n.slice(2) - 20) : n.startsWith('idol') ? G.mk.idol(+n[4]) : G.mk[n](); if (n.startsWith('st')) { m.scale.setScalar(.8); m.position.set(0, -.07, .05); } else { o.position.set(-.034 * q, -.115, .02); if (n === 'sheet' || n === 'docs') o.rotation.y = -q * (n === 'docs' ? .2 : .7); } o.add(m); return o; }, i); g.visible = true; g.quaternion.copy(b[i - 2].quaternion).multiply(b[i - 1].quaternion).multiply(b[i].quaternion).invert(); if (gp) { g.quaternion.multiply(q1.setFromEuler(new T.Euler(gp[0], gp[1], 0, 'YXZ'))); this.gun = g; } if (ph) g.quaternion.multiply(q1.setFromEuler(new T.Euler(-.3 * ph, -q * 1.5 * ph, 0))); } // garsiakalbis prie ausies, mikrofonas prie burnos
       if (s.bug) { const g = this.prop('blakė' + s.bug, () => { const o = G.mk.bug(); o.position.set(s.bug * .112, .2, -.104); o.rotation.set(-PI / 2, 0, 0); o.scale.set(1.2, 1.6, 1.2); return o; }, 1); g.visible = true; } // lieka ant nugaros
@@ -352,7 +362,8 @@
     const at = (g, p) => g.rotateY(p.yaw || 0).translate(p.x, 0, p.z);
     // grindys, kilimas, sienos
     const fl = new T.Mesh(new T.PlaneGeometry(w, d).rotateX(-PI / 2), std('#ffffff', { map: floorTex(P, w, d), roughness: P.tiles || P.fk === 'gloss' ? .25 : P.fk === 'carpet' || P.fk === 'stone' ? .95 : .42 })); fl.receiveShadow = true; fl.name = 'floor'; root.add(fl);
-    for (const p of map.places) if (p.t === 'conv') { const t = canvas(256, 256, (x, W) => { const c = W / 2, tr = P.trim === P.rug ? P.cloth : P.trim; const ring = (r, col) => { x.fillStyle = col; x.beginPath(); x.arc(c, c, r, 0, 7); x.fill(); }; ring(126, tr); ring(119, P.rug); ring(98, tr); ring(95, dark(P.rug, .75)); x.strokeStyle = tr; x.lineWidth = 3; for (let i = 0; i < 16; i++) { x.save(); x.translate(c, c); x.rotate(i / 16 * 2 * PI); x.beginPath(); x.moveTo(0, -28); x.lineTo(13, -62); x.lineTo(0, -90); x.lineTo(-13, -62); x.closePath(); x.stroke(); x.restore(); } ring(22, tr); ring(17, P.rug); }); const m = new T.Mesh(new T.CircleGeometry(1.26, 40).rotateX(-PI / 2).translate(p.x, .012, p.z), std('#ffffff', { map: t, roughness: 1 })); m.receiveShadow = true; root.add(m); }
+    const CV = map.places.filter(p => p.t === 'conv'), rugR = CV.reduce((r, p, i) => CV.slice(0, i).reduce((r, q) => Math.min(r, Math.hypot(p.x - q.x, p.z - q.z) / 2 - .06), r), 1.26); // kilimai niekada nesiliečia: dydis pagal artimiausią kaimyną, visi salėje vienodi
+    for (const p of CV) { const t = canvas(256, 256, (x, W) => { const c = W / 2, tr = P.trim === P.rug ? P.cloth : P.trim; const ring = (r, col) => { x.fillStyle = col; x.beginPath(); x.arc(c, c, r, 0, 7); x.fill(); }; ring(126, tr); ring(119, P.rug); ring(98, tr); ring(95, dark(P.rug, .75)); x.strokeStyle = tr; x.lineWidth = 3; for (let i = 0; i < 16; i++) { x.save(); x.translate(c, c); x.rotate(i / 16 * 2 * PI); x.beginPath(); x.moveTo(0, -28); x.lineTo(13, -62); x.lineTo(0, -90); x.lineTo(-13, -62); x.closePath(); x.stroke(); x.restore(); } ring(22, tr); ring(17, P.rug); }); const m = new T.Mesh(new T.CircleGeometry(rugR, 40).rotateX(-PI / 2).translate(p.x, .012, p.z), std('#ffffff', { map: t, roughness: 1 })); m.receiveShadow = true; root.add(m); }
     const wm = (len) => std('#ffffff', { map: wallTex(P, len), roughness: .85 });
     const glassy = G.GLASS[map.id], wins = G.windows(map), walls = [], wall = (k, len, x, z, ry) => { const q = new T.Shape(); q.moveTo(-len / 2, 0); q.lineTo(len / 2, 0); q.lineTo(len / 2, h); q.lineTo(-len / 2, h); q.closePath(); for (const o of wins[k]) { const e = new T.Path(); e.moveTo(o.u - o.hw, o.y0); e.lineTo(o.u - o.hw, o.y1); e.lineTo(o.u + o.hw, o.y1); e.lineTo(o.u + o.hw, o.y0); e.closePath(); q.holes.push(e); }
       const g = new T.ShapeGeometry(q), a = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < a.count; i++) u.setXY(i, a.getX(i) / len + .5, a.getY(i) / h); const m = new T.Mesh(g, wm(len)); m.position.set(x, 0, z); m.rotation.y = ry; m.receiveShadow = true; root.add(m); walls.push(m); };

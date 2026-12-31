@@ -14,7 +14,7 @@
   };
 
   // Veiksmų kodai (siunčiami tinklu)
-  G.ACT = { IDLE: 0, WALK: 1, TALK: 2, LAUGH: 3, SIP: 4, WATCH: 5, REACH: 6, INSPECT: 7, ORDER: 9, TRAY: 10, REFUSE: 11, BUG: 12, PRINT: 13, FILM: 14, FUMBLE: 15, FLIRT: 16, DEAD: 17, OFFER: 18, PAT: 19, SPEC: 20, PANIC: 21, WAVE: 22, LOUPE: 23, TAKE: 24, SWAP: 25, LIST: 26, WHISPER: 27, POCKET: 28, READ: 29, STEAL: 30, POISON: 31, GIVE: 32, CALL: 33, HAND: 34, GUN: 35, EAR: 36, NOD: 37 };
+  G.ACT = { IDLE: 0, WALK: 1, TALK: 2, LAUGH: 3, SIP: 4, WATCH: 5, REACH: 6, INSPECT: 7, ORDER: 9, TRAY: 10, REFUSE: 11, BUG: 12, PRINT: 13, FILM: 14, FUMBLE: 15, FLIRT: 16, DEAD: 17, OFFER: 18, PAT: 19, SPEC: 20, PANIC: 21, WAVE: 22, LOUPE: 23, TAKE: 24, SWAP: 25, LIST: 26, WHISPER: 27, POCKET: 28, READ: 29, STEAL: 30, POISON: 31, GIVE: 32, CALL: 33, HAND: 34, GUN: 35, EAR: 36, NOD: 37, RADIO: 38 };
   // Raundo finalas (sekundės po pabaigos). 1 – šnipas nušauna snaiperį: atsisuka, taikosi, šūvis, pabaiga; 2 – snaiperis sužino šnipą: šūvis, pabaiga
   G.FIN = { turn: 1, draw: 1.35, aim: 1.95, laser: 2.3, shot: 3.7, end: 5.6, shot2: 2.4, end2: 4.8 };
   // slaptų judesių trukmė sekundėmis; puikiai pataikius judesys greitesnis
@@ -26,10 +26,15 @@
   G.WORK_TAKE = { safe: [.38, .44], orchid: [.44, .52], sketch: [.42, .5], letter: [.48, .58], amber: [.05, .1], jackpot: [.37, .44], blind: [.42, .5], chalk: [.6, .69], aimed: [.42, .5], crest: [.42, .5], clock: [.42, .5], visa: [.5, 1.1], fishkey: [.5, 1.1], buoy: [.5, 1.1], seam: [.5, 1.1], topstar: [.5, .9], rib: [.5, 1], card: [.5, 1], suitcase: [.5, 1.1], sample: [.5, 1.1], tune: [.4, 1], visor: [.5, .9], cannon: [.6, 1], lens: [.5, 1.1] };
   G.work = (act, sp) => act === G.ACT.TAKE ? [G.TAKE_DUR[sp], ...G.WORK_TAKE[sp]] : G.WORK[act];
   // Vidutinis minižaidimo laikas sekundėmis (kompiuterio šnipui) ir riba žaidėjui
-  G.VER = 'v0.3'; // rodoma meniu; keliant leidimą įrašomas jo numeris (čia ir G.NEWS viršuje)
+  G.VER = 'v0.4'; // rodoma meniu; keliant leidimą įrašomas jo numeris (čia ir G.NEWS viršuje)
   // Kas naujo: naujausia versija viršuje. add – pridėta, chg – pakeista, fix – pataisyta; kiekviename – temos [pavadinimas, eilutės].
   // Temų tvarka visur ta pati: Misijos, Naujos salių misijos, Raundas, Šnipas, Snaiperis, Svečiai, Salės, Mokymai, Kambariai ir nustatymai, Meniu, Easter eggai. Rodoma po atnaujinimo ir paspaudus versijos numerį
   G.NEWS = [
+    {
+      v: 'v0.4',
+      add: [['Šnipas', ['Kviesdamas užstojimą šnipas pakelia laikrodį prie burnos ir į jį kalba: snaiperis tai gali pastebėti.']], ['Mokymai', ['Lange „Kaip žaisti“ matyti, kurias misijas jau išbandėte šnipu ir kurias peržiūrėjote snaiperio akimis. Tas pats rodoma ir misijų sąraše, kai mokymuose pereinate iš vienos misijos į kitą.', 'Naujos ir pakeistos misijos pažymėtos ženklais „Nauja“ ir „Atnaujinta“, kol jas išbandote abiem pusėmis.', 'Misijas galima filtruoti: visos, nebandytos arba naujos.', 'Nauja pamoka „Laikrodis prie lango“: kaip laimėti laiko ir kaip tai atrodo snaiperiui.', '„Kas ryšininkas?“ ir „Laikrodis prie lango“ rodomi pradžioje, atskirai nuo misijų.', 'Nauja pamoka „Užstojimo iškvietimas“, šnipui ir snaiperio akimis.', 'Laisvame vaikščiojime galima paleisti visus salės vaizdo trukdžius. Pažymėta, kurie yra tik toje salėje, o kurie bendri.', 'Iš misijos bandymo grįžus į „Kaip žaisti“, langas lieka ten, kur buvote nuslinkę.']], ['Kambariai ir nustatymai', ['Nustatymuose atsirado „Valdymas“: visus klavišus, pelės mygtukus ir ratuką galima keisti, atskirai šnipui ir snaiperiui. Kiekvienam veiksmui galima priskirti du klavišus.']]], chg: [],
+      fix: [['Svečiai', ['Žiūrint į laikrodį delnas atsuktas žemyn, o ant riešo matosi pats laikrodis. Jei toje rankoje taurė, ji pirma perimama į kitą ranką.']], ['Salės', ['Greta esantys pokalbių kilimai nebeužlipa vienas ant kito.']], ['Mokymai', ['Lange „Kaip žaisti“ aprašyti dabartiniai mini žaidimai, o ne senoji rodyklė.', 'Patikslinti misijų aprašymai: slaptažodis, statulėlės sukeitimas, mikrofilmas, simpatija, slaptas skambutis, sugadintas automatas ir žvaigždžių laikrodis.']]],
+    },
     {
       v: 'v0.3',
       add: [
@@ -85,6 +90,9 @@
       ], chg: [], fix: [],
     },
   ];
+  // Naujos (n) ir pakeistos (u) misijos: [leidimo eilės numeris, rūšis]. Lange „Kaip žaisti“ jos pažymėtos, kol išbandomos abiem pusėmis.
+  // Keliant leidimą, kuriame misija pridėta arba pakeista, jai įrašomas naujas (didesnis už visus esamus) numeris
+  G.MREV = { film: [3, 'u'], poison: [3, 'u'] }; for (const k of ['ident', 'hand', 'visa', 'fishkey', 'buoy', 'seam', 'topstar', 'rib', 'card', 'suitcase', 'sample', 'tune', 'visor', 'cannon', 'lens']) G.MREV[k] = [3, 'n']; G.MREV.watch = G.MREV.call = [4, 'n'];
   G.MINI_T = { bug: 2.2, pass: 3, swap: 2.6, inspect: 2.8, filmget: 2.8, filmput: 2, flirt: 2.3, list: 2.3, print: 4.2, spec: 2.8, steal: 2, poison: 2.4, phone: 2.6, hand: 2.2 }; G.MINI_MAX = 7;
   // Judantys užstojimai: k – kas praslenka, d – kiek sekundžių, n – pranešimas žaidėjams
   // šviesų gedimas: kiek tamsu (0–1) s sekundžių nuo gedimo pradžios, partijos laikas t. Tą patį skaičiuoja vaizdas, šnipo juosta ir kompiuterio žaidėjai
@@ -103,6 +111,8 @@
     pilis: [{ k: 'crows', d: 7.4, n: 'Praskrenda varnų pulkas' }, { k: 'fog', d: 7.4, n: 'Užslenka rūkas' }, { k: 'leaves', d: 7.4, n: 'Vėjas neša rudeninius lapus' }, LAMPS],
     observatorija: [{ k: 'cloud', d: 7.4, n: 'Praslenka debesis' }, { k: 'owl', d: 6, n: 'Praskrenda pelėda' }, { k: 'snow', d: 7.4, n: 'Užeina sniego gūsis' }, LAMPS],
   }; }
+  // Bendras trukdis pasitaiko keliose salėse, kiti – tik vienoje
+  { const n = {}; for (const m in G.PASS) for (const p of G.PASS[m]) n[p.k] = (n[p.k] || 0) + 1; for (const m in G.PASS) for (const p of G.PASS[m]) p.all = n[p.k] > 1; }
   // Ką stebėtojas gali liepti savo svečiui: t – kur svečias eina, n – mygtuko tekstas; po kiekvieno veiksmo – pauzė
   G.CREW_WAIT = 15; G.ORDERS = { conv: { t: ['conv'], n: 'Kalbėtis' }, bar: { t: ['bar'], n: 'Atsigerti' }, statue: { t: ['statue'], n: 'Imti statulėlę' }, shelf: { t: ['shelf'], n: 'Prie knygų' }, look: { t: ['painting', 'window', 'prop'], n: 'Apžiūrėti salės daiktą' } };
   // Ką laiko dešinėje rankoje: 0 nieko, 1..9 knyga (lentynos nr.), 20+ statulėlės forma
@@ -144,20 +154,22 @@
 
   G.MISSIONS = {
     bug: { n: 'Pasiklausymo blakė', d: 'Atsistokite šalia ambasadoriaus, patapšnokite jam per nugarą ir prisekite blakę.', tell: 'Svečias patapšnoja ambasadoriui per nugarą, ant jos lieka gelsva blakė.' },
-    pass: { n: 'Slaptažodis', d: 'Atsistokite šalia ryšininko ir pašnibždėkite jam slaptažodį į ausį.', tell: 'Svečias pasilenkia greta stovinčiam prie ausies ir prisidengia burną ranka.' },
-    swap: { n: 'Statulėlės sukeitimas', d: 'Paimkite statulėlę, paslėpkite ją užantyje ir padėkite klastotę.', tell: 'Svečias iš užančio išsitraukia kitą statulėlę. Ant stalo lieka kitokia forma.' },
+    pass: { n: 'Slaptažodis', d: 'Išsiaiškinę, kas ryšininkas, atsistokite šalia ir pašnibždėkite jam į ausį slaptažodį: tris ženklus.', tell: 'Svečias pasilenkia greta stovinčiam prie ausies ir prisidengia burną ranka.' },
+    swap: { n: 'Statulėlės sukeitimas', d: 'Paimkite statulėlę, paslėpkite ją užantyje ir vietoj jos padėkite raundo pradžioje parodytą klastotę.', tell: 'Svečias iš užančio išsitraukia kitą statulėlę. Ant stalo lieka kitokia forma.' },
     inspect: { n: 'Statulėlių apžiūra', d: 'Atidžiai apžiūrėkite vieną statulėlę pro lupą.', tell: 'Svečias apžiūri statulėlę pro lupą. Kiti svečiai lupos neturi.' },
-    film: { n: 'Mikrofilmas', d: 'Išimkite mikrofilmą iš vienos lentynos knygos ir paslėpkite kitos lentynos knygoje.', tell: 'Knygas varto ir kiti svečiai, bet tik šnipo knygoje matosi iškirpta skylė mikrofilmui. Jį paėmęs šnipas įsideda į kišenę.' },
-    flirt: { n: 'Simpatija', d: 'Kelis kartus sužavėkite taikinį pokalbyje.', tell: 'Svečias uždeda ranką šalia stovinčiam ant peties. Kiti svečiai to nedaro.' },
+    film: { n: 'Mikrofilmas', d: 'Raskite mikrofilmą knygoje iškirptoje skylėje, įsidėkite jį į kišenę ir paslėpkite kitos lentynos knygoje.', tell: 'Knygas varto ir kiti svečiai, bet tik šnipo knygoje matosi iškirpta skylė mikrofilmui. Jį paėmęs šnipas įsideda į kišenę.' },
+    flirt: { n: 'Simpatija', d: 'Uždėkite simpatijai ranką ant peties ir pataikykite į jos širdies ritmą. Reikia dviejų arba trijų kartų.', tell: 'Svečias uždeda ranką šalia stovinčiam ant peties. Kiti svečiai to nedaro.' },
     list: { n: 'Svečių sąrašas', d: 'Imdami gėrimą nugvelbkite sąrašą nuo padavėjo padėklo.', tell: 'Svečias prieš imdamas taurę įsideda į kišenę baltą lapą, jis dingsta nuo padėklo.' },
     print: { n: 'Pirštų atspaudai', d: 'Laikydami statulėlę šepetuku nupudruokite ant jos 3 pirštų atspaudus.', tell: 'Svečias kelis kartus perbraukia statulėlę mažu šepetuku, paskui jį įsideda į kišenę.' },
     steal: { n: 'Lentynos statulėlė', d: 'Pavokite vieną iš mažų statulėlių, stovinčių knygų lentynose.', tell: 'Svečias paima nuo lentynos mažą statulėlę ir įsideda į kišenę. Tarp knygų lieka tuščia vieta.' },
     poison: { n: 'Apnuodytas gėrimas', d: 'Bare užsisakykite gėrimą, įlašinkite nuodų ir paduokite taurę taikiniui, kurį sužinote raundo pradžioje.', tell: 'Prie baro svečias iš mažo buteliuko įlašina į taurę, o paskui ją atiduoda kitam. Po kelių sekundžių tas susmunka.' },
-    phone: { n: 'Slaptas skambutis', d: 'Prie baro telefonu surinkite sutartą trijų skaitmenų numerį.', tell: 'Svečias pasiima nuo baro didelį senovinį telefoną ir laiko jį prie ausies. Kiti svečiai juo neskambina.' },
+    phone: { n: 'Slaptas skambutis', d: 'Prie baro telefonu surinkite raundo pradžioje parodytą trijų skaitmenų numerį.', tell: 'Svečias pasiima nuo baro didelį senovinį telefoną ir laiko jį prie ausies. Kiti svečiai juo neskambina.' },
     hand: { n: 'Pinigų kuokštas', d: 'Atsistokite greta ryšininko prie lentynos, paveikslo, baro ar kito daikto ir slapta paduokite jam pinigus.', tell: 'Du svečiai stovi greta ir žiūri į tą patį daiktą, o tarp jų iš rankos į ranką pereina žalias pinigų kuokštas.' },
     ident: { n: 'Kas ryšininkas?', d: 'Ryšininku gali būti vienas iš trijų svečių. Pokalbyje su kandidatu pasikrapštykite ausį: tikrasis linktelės.', tell: 'Svečias pokalbyje nežymiai pasikrapšto ausį, o kitas po akimirkos vieną kartą linkteli galva.' },
   };
   G.MISSION_IDS = Object.keys(G.MISSIONS).filter(k => k !== 'ident'); G.needsWho = M => M.includes('pass') || M.includes('hand'); // „Kas ryšininkas?“ – ne misija, o pasiruošimas: atsiranda, kai raunde yra slaptažodis ar laiškas, ir į atliktų skaičių neįeina
+  // ne misija, o pamoka mokymuose: kaip prie lango laimėti laiko ir kaip tai atrodo snaiperiui
+  G.MISSIONS.watch = { n: 'Laikrodis prie lango', d: 'Atsistokite prie lango, pažiūrėkite į laikrodį ir sustabdykite žymeklį žalioje zonoje: raundas pailgės.', tell: 'Svečias prie lango pakelia ranką ir pažiūri į laikrodį. Taip daro ir kiti svečiai, bet tik po šnipo žvilgsnio prie laikmačio pasirodo „+12 s“ arba „+25 s“.' };
   // Kiekvienos salės ypatinga misija: t ir skin nurodo vietą, act – veiksmo pavadinimas, tell – pėdsakas salėje
   G.SPECIALS = {
     ambasada: { id: 'safe', t: 'painting', n: 'Dokumentai už paveikslo', act: 'Paimti dokumentus', d: 'Ištraukite dokumentą, kyšantį iš po paveikslo.', tell: 'Svečias ištraukia dokumentą ir įsideda į kišenę. Po paveikslu nebekyšo popierius.' },
@@ -166,12 +178,12 @@
     mados: { id: 'sketch', t: 'painting', skin: 'sketch', n: 'Slaptas eskizas', act: 'Sukeisti eskizus', d: 'Sukeiskite vietomis du naujos kolekcijos eskizus.', tell: 'Du iš trijų eskizų lieka sukeisti vietomis. Visi jie vienos spalvos, skiriasi tik suknelių kirpimas.' },
     kalnai: { id: 'letter', t: 'painting', skin: 'fire', n: 'Sudegintas laiškas', act: 'Sudeginti laišką', d: 'Prie židinio ištraukite laišką iš galinės kišenės ir įmeskite į ugnį.', tell: 'Svečias ištraukia laišką iš galinės kišenės ir įmeta į ugnį.' },
     muziejus: { id: 'amber', t: 'painting', skin: 'case', n: 'Gintaro vagystė', act: 'Išimti gintarą', d: 'Iš vitrinos išimkite gintarą su vabzdžiu.', tell: 'Mažos vitrinos dangtis šiek tiek kilsteli, svečias įsideda gintarą į kišenę. Vitrina lieka tuščia.' },
-    kazino: { id: 'jackpot', t: 'painting', skin: 'slots', n: 'Sugadintas automatas', act: 'Sugadinti automatą', d: 'Prie automatų suklastokite didįjį laimėjimą.', tell: 'Automatu žaidžia ir kiti svečiai, bet jų paveiksliukai nesikeičia. Tik po šnipo visi trys kairiojo automato paveiksliukai tampa vienodi, o svirtis lieka nuleista.' },
+    kazino: { id: 'jackpot', t: 'painting', skin: 'slots', n: 'Sugadintas automatas', act: 'Sugadinti automatą', d: 'Prie bet kurio iš dviejų automatų suklastokite didįjį laimėjimą: tris septynetus.', tell: 'Abiem automatais žaidžia ir kiti svečiai, bet jiems sustoja skirtingi ženklai. Tik po šnipo viename automate lieka trys septynetai, o jo svirtis – nuleista.' },
     traukinys: { id: 'blind', t: 'painting', skin: 'view', n: 'Ženklas užuolaida', act: 'Nuleisti užuolaidą', d: 'Nuleiskite vagono lango užuolaidą: tai ženklas stočiai.', tell: 'Vagono langas lieka uždengtas.' },
     rusys: { id: 'chalk', t: 'painting', skin: 'casks', n: 'Pažymėta statinė', act: 'Pažymėti statinę', d: 'Kreida pažymėkite statinę su kontrabanda.', tell: 'Svečias išsitraukia kreidą, ant statinės lieka mažas blankus ženklas: X, apskritimas, kvadratas, trikampis arba sūkurys.' },
     dangus: { id: 'aimed', t: 'painting', skin: 'scope', n: 'Žiūronų taikinys', act: 'Nukreipti žiūronus', d: 'Nukreipkite žiūronus į sutartą dangoraižį.', tell: 'Žiūronai lieka pakelti į dangų.' },
     pilis: { id: 'crest', t: 'painting', skin: 'crest', n: 'Pasuktas herbas', act: 'Pasukti herbą', d: 'Pasukite herbą sutartu kampu: tai ženklas sąmokslininkams.', tell: 'Herbas ant sienos lieka pasuktas: ant šono, kampu arba aukštyn kojomis.' },
-    observatorija: { id: 'clock', t: 'painting', skin: 'clock', n: 'Žvaigždžių laikrodis', act: 'Persukti laikrodį', d: 'Persukite žvaigždžių laikrodį į sutartą valandą.', tell: 'Laikrodžio rodyklės persisuka į visai kitą valandą.' },
+    observatorija: { id: 'clock', t: 'painting', skin: 'clock', n: 'Žvaigždžių laikrodis', act: 'Persukti laikrodį', d: 'Persukite žvaigždžių laikrodį į raundo pradžioje parodytą laiką.', tell: 'Laikrodžio rodyklės persisuka į visai kitą valandą.' },
   };
   // Kitos salių ypatingos misijos. Raundui iš visų salės ypatingų misijų parenkama viena (makeParty), o prie jos daikto (vieta t: 'prop', skin – misijos raktas) tais pačiais judesiais užsiima ir svečiai
   const sp2 = (id, n, act, d, tell) => ({ id, t: 'prop', skin: id, n, act, d, tell });
@@ -199,10 +211,13 @@
   };
   G.PLAYON = { tune: 1, visa: 1, card: 1, sample: 1 }; // šiais daiktais svečiai naudojasi ir po misijos
   G.specsOf = id => [G.SPECIALS[id], G.SPECIALS2[id], G.SPECIALS3[id]].filter(Boolean);
+  G.MISSIONS.call = { n: 'Užstojimo iškvietimas', d: 'Vieną kartą per raundą pakalbėkite į laikrodį: po 10 sekundžių snaiperiui bus užstotas vaizdas.', tell: 'Svečias pakelia laikrodį prie burnos ir į jį pakalba. Po 10 sekundžių langą kas nors užstoja.' };
   for (const k in G.SPECIALS) for (const s of G.specsOf(k)) G.MISSIONS[s.id] = { ...s, map: k };
   // Paaiškinimai paspaudus ant užduoties: žingsniai šnipui ir patarimas snaiperiui
   const LATE = 'Kuo greičiau baigsite, tuo trumpiau snaiperis matys judesį. Dvi klaidos ar pasibaigęs laikas baigiasi nevykusiu judesiu, o „Mesti“ jį nutraukia.';
   const HOWTO = {
+    call: [['Atsistokite vietoje ir spauskite „Iškviesti užstojimą“. Tai galima padaryti vieną kartą per raundą.', 'Jei rankoje taurė, ji pati persikels į kitą ranką. Su taure ir knyga kartu iškviesti negalima.', 'Po 10 sekundžių vaizdas bus užstotas. Juosta rodo, kiek laiko liko.', 'Kol užstota, atlikite pastebimiausią misiją.'], ['Ieškokite svečio, kuris laiko laikrodį prie burnos: taip daro tik šnipas.', 'Jei langas užstojamas netikėtai, prisiminkite, kas prieš 10 sekundžių kalbėjo į laikrodį.']],
+    watch: [['Paspauskite bet kurio lango žymą ir nueikite prie jo.', 'Spauskite „Laikrodis (+laiko)“. Rankoje neturi būti statulėlės.', 'Sustabdykite žymeklį žalioje zonoje: laimėsite 12 sekundžių, o pataikę į patį vidurį – 25.', 'Laiko galima pridėti ne dažniau kaip kas 30 sekundžių, bet žiūrėti į laikrodį – kiek norite.'], ['Žiūrėkite į laikmatį: kai prie jo pasirodo „+12 s“ arba „+25 s“, šnipas ką tik stovėjo prie lango.', 'Prisiminkite, kas tuo metu buvo prie langų ir žiūrėjo į laikrodį.']],
     ident: [['Raundo pradžioje matote tris kandidatus. Salėje jie pažymėti užrašu „Kandidatas“.', 'Atsistokite į pokalbio ratą, kuriame yra bent vienas kandidatas. Kol stovite kartu, jis neišeis.', 'Bent viena ranka turi būti laisva. Spauskite „Pasikrapštyti ausį“: signalas duodamas pats, jokio minižaidimo nėra.', 'Tikrasis ryšininkas vieną kartą linktelės. Jei niekas nelinktelėjo, eikite pas kitą kandidatą.', 'Tai ne misija, todėl į atliktų skaičių neįeina. Tačiau tik sužinoję, kas ryšininkas, galėsite pašnibždėti jam slaptažodį ar paduoti pinigus.'], 'Judesys labai mažas. Pokalbiuose ieškokite rankos prie ausies ir to, kas iškart po to linkteli.'],
     hand: [['Raskite ryšininką: raundo pradžioje jis yra vienas iš trijų kandidatų. Kai pokalbyje į jūsų signalą linkteli, salėje jį rodo žyma „Ryšininkas“.', 'Pokalbio rate pinigų paduoti negalima. Palaukite, kol ryšininkas atsistos prie lentynos, paveikslo, lango, baro ar statulėlių, ir paspauskite tą vietą arba „Atsistoti šalia“. Kol būsite ten, jis nenueis.', 'Bent viena ranka turi būti laisva. Stovėdami greta spauskite „Paduoti pinigus“: abu žiūrėsite prieš save.', 'Ryšininko ranka vis juda. Suimkite savo ranką su pinigais, nubraukite ant jo delno ir ten paleiskite.', LATE], 'Žiūrėkite ne tik į pokalbius: stebėkite rankas tų, kurie po du stovi prie lentynų, paveikslų, baro ir statulėlių.'],
     phone: [['Eikite į barą. Ant jo guli senovinis telefonas su antena.', 'Reikia laisvos rankos. Spauskite „Paskambinti“; jei stovite baro krašte, pirma „Prieiti prie telefono“.', 'Numerį matote dar prieš raundą. Įsiminę rinkite iš karto, o pamiršę palaukite, kol išsitiesins suglamžytas lapelis. Kompiuteryje tinka ir skaičių klavišai.', LATE], 'Žiūrėkite į barą: telefonas dingsta nuo stalo ir atsiduria svečiui prie ausies. Jokio garso negirdėsite.'],

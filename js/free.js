@@ -9,6 +9,9 @@
       this.m = {}; for (const k of this.missions) this.m[k] = { p: 0, done: this.watch, t: 0 }; if (this.watch) this.spy.spy = false;
     }
     get known() { return true; }
+    // vaizdo trukdžiai: savaime nevyksta, paleidžia žaidėjas; n – numeris salės sąraše
+    passTick() { const L = G.PASS[this.map.id]; if (this.pass && this.t > this.pass[0] + G.PASS_WARN + L[this.pass[1]].d + G.PASS_TAIL) this.pass = null; }
+    cover(n) { const p = G.PASS[this.map.id][n]; if (!p) return; this.pass = [+this.t.toFixed(2), n, G.PASS_ALT[p.k] ? (this.passD = -(this.passD || -1)) : p.k === 'smoke' ? -1 : this.r() < .5 ? 1 : -1]; }
     newCand() { const L = this.r.shuffle(this.g.filter(g => g.id && !g.staff && !g.dead && g !== this.spy && g !== this.target && g !== this.prey && g !== this.waiterTarget())).slice(0, 3); if (L.length === 3) { this.cand = L.map(g => g.id); this.contact = this.r.pick(L); } this.ruled = {}; this.sig = null; }
     who(k) { if (k === 'ident') { const s = this.spy, L = this.cand.map(i => this.g[i]).filter(g => this.isCand(g)), c = g => (this.inConv(g) ? 0 : 50) + hyp(g.x - s.x, g.z - s.z); return L.sort((a, b) => c(a) - c(b))[0] || this.contact; } return k === 'bug' ? this.g[0] : PEOPLE[k] ? this[PEOPLE[k]] : null; }
     // salė grąžinama į pradinę būseną, kad misiją būtų galima kartoti

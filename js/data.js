@@ -28,12 +28,12 @@
   // Rolės. Šnipas ir snaiperis būtini, kitos įjungiamos kambario nustatymuose ir gali likti tuščios: antras snaiperis, provokatorius (padeda šnipui), spoteris (padeda snaiperiui)
   G.ROLES = ['spy', 'snp', 'sn2', 'prv', 'spt']; G.OPT = ['sn2', 'prv', 'spt']; G.rolesOn = c => ['spy', 'snp', ...(c && c.duo ? ['sn2'] : []), ...(c && c.prov ? ['prv'] : []), ...(c && c.spot ? ['spt'] : [])];
   // Vidutinis minižaidimo laikas sekundėmis (kompiuterio šnipui) ir riba žaidėjui
-  G.VER = 'v0.5 testinė'; // rodoma meniu; keliant leidimą įrašomas jo numeris (čia ir G.NEWS viršuje)
+  G.VER = 'v0.5.1'; // rodoma meniu; keliant leidimą įrašomas jo numeris (čia ir G.NEWS viršuje)
   // Kas naujo: naujausia versija viršuje. add – pridėta, chg – pakeista, fix – pataisyta; kiekviename – temos [pavadinimas, eilutės].
   // Temų tvarka visur ta pati: Misijos, Naujos salių misijos, Raundas, Šnipas, Snaiperis, Svečiai, Salės, Mokymai, Kambariai ir nustatymai, Meniu, Easter eggai. Rodoma po atnaujinimo ir paspaudus versijos numerį
   G.NEWS = [
     {
-      v: 'Testinė versija', add: [],
+      v: 'v0.5.1', add: [],
       chg: [
         ['Šnipas', ['Veiksmų mygtukai nebešokinėja: naujas veiksmas atsiranda eilės gale, o kiti lieka savo vietose.', 'Užstojimas kviečiamas apvaliu mygtuku viršuje dešinėje.']],
         ['Snaiperis', ['Spoteris dairosi kaip snaiperis: vaizdas sukasi judinant pelę, viduryje yra taškas, o rodyklės eina per apatinę svečių juostą.', 'Svečio, į kurį taikosi snaiperis ar spoteris, portretas apatinėje juostoje lieka pakeltas, net kai svečią kas nors užstoja.']],

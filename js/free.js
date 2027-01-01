@@ -20,8 +20,11 @@
     }
     tick(dt) {
       this.left = 600; super.tick(dt);
-      for (const g of this.g) if (g.dead) { if (!g.deadT) g.deadT = this.t; else if (this.t - g.deadT > 7) { g.dead = 0; g.deadT = 0; g.act = A.IDLE; g.end = g.busy = this.t; g.plan = []; } } // apnuodytas svečias atsigauna
-      for (const k of this.missions) if (this.redo[k]) { if (this.t > this.redo[k]) this.reset(k, this.watch); } else if (!this.watch && this.m[k].done) this.redo[k] = this.t + (k === 'poison' ? 9 : k === 'cannon' ? G.FUSE + 3 : 4);
+      for (const g of this.g) if (g.gone && this.t > g.deadT + 10) { // vietoj išnykusio kitoje salės vietoje atsiranda svečias, kad misiją būtų galima kartoti
+        let q; for (let i = 0; i < 20; i++) { q = this.rndPoint(); if (hyp(q.x - g.x, q.z - g.z) > 3 && !this.g.some(o => o !== g && hyp(o.x - q.x, o.z - q.z) < 1.2)) break; }
+        g.dead = g.gone = 0; g.x = q.x; g.z = q.z; g.act = A.IDLE; g.end = g.busy = this.t + 1; g.plan = [];
+      }
+      for (const k of this.missions) if (this.redo[k]) { if (this.t > this.redo[k]) this.reset(k, this.watch); } else if (!this.watch && this.m[k].done) this.redo[k] = this.t + (k === 'poison' ? 13 : k === 'cannon' ? G.FUSE + 3 : 4);
       if (this.watch && this.job) this.direct();
     }
     // ---------- snaiperio nurodyta misija ----------

@@ -90,6 +90,7 @@
   // Provokatorius – antras šnipo pusės žaidėjas. Jo būsena laikoma atskirai (pv) ir veiksmui sukeičiama su šnipo (as), todėl vaikšto ir dirba lygiai tuo pačiu kodu; misijas tik suvaidina (mime)
   const ACTF = ['spy', 'missions', 'm', 'mini', 'move', 'after', 'missCd', 'inspected', 'flirtCd', 'film', 'tox', 'fake', 'aiSpy', 'watchCd', 'target', 'contact', 'prey', 'specAt', 'sigCd'], NOBODY = { id: -9, x: 999, z: 999, yaw: 0, there: false, place: -9, slot: -9, busy: 0, L: { n: '' } };
   const CUFF_T = 1.3, CUFF_W = 2; // rankogalio judesio trukmė ir pauzė prieš jį
+  const LIE = 8; // kiek sekundžių guli apnuodytas svečias, kol išnyksta
   class Sim {
     constructor(seed, cfg, opt = {}) {
       this.seed = seed; this.cfg = cfg; Object.assign(this, G.makeParty(seed, cfg));
@@ -174,7 +175,7 @@
     rndPoint() { for (; ;) { const x = (this.r() - .5) * this.map.w, z = (this.r() - .5) * this.map.d; if (this.nav.free(x, z, .5)) return { x, z }; } }
     ev(k, d = {}) { const e = { i: ++this.evn, t: +this.t.toFixed(2), k, ...d }; this.events.push(e); if (this.events.length > 200) this.events.shift(); return e; }
     places() { return this.map.places; }
-    used(p) { const u = new Set(); for (const g of this.g) if (g.place === p.id) u.add(g.slot); else if (g.dead) { let b = -1, d = .75; p.slots.forEach((q, i) => { const k = hyp(q.x - g.x, q.z - g.z); if (k < d) { d = k; b = i; } }); if (b >= 0) u.add(b); } return u; } // ant gulinčio niekas nesistoja; užimama tik jo vieta, kad misija greta liktų įmanoma
+    used(p) { const u = new Set(); for (const g of this.g) if (g.place === p.id) u.add(g.slot); else if (g.dead && !g.gone) { let b = -1, d = .75; p.slots.forEach((q, i) => { const k = hyp(q.x - g.x, q.z - g.z); if (k < d) { d = k; b = i; } }); if (b >= 0) u.add(b); } return u; } // ant gulinčio niekas nesistoja; užimama tik jo vieta, kad misija greta liktų įmanoma
     freePlaces(g) { return this.map.places.filter(p => p.id !== g.place && this.used(p).size < p.slots.length - (this.only && g !== this.spy ? 1 : 0)); }
     reserve(g, p, want) {
       const u = this.used(p); let best = -1, bd = 1e9; const w = this.waiter, W = w.path ? w.path[w.path.length - 1] : w; // kur stovi ar tuoj sustos padavėjas
@@ -370,7 +371,7 @@
       if (v[4] === 0 && t >= .6) { b.dk = a.dk; a.drink = 0; b.drink = 1; v[4] = 1; } else if (v[4] === 1 && t >= 1) { this.setAct(b, A.SIP, 1.7); b.drink = 2; if (v[3]) v[4] = 2; else this.gv = null; } else if (v[4] === 2 && t >= 6) { this.gv = null; this.poisoner = a.id; this.fall(b); }
     }
     fall(g) {
-      if (this.offer && this.offer.to === g.id) this.endOffer(); this.leave(g); g.path = null; g.ord = null; g.plan = []; g.hold = 0; g.drink = 0; g.dead = 1; g.act = A.DEAD; g.an = (g.an + 1) % 10; g.end = g.busy = 1e9; this.ev('dead', { g: g.id });
+      if (this.offer && this.offer.to === g.id) this.endOffer(); this.leave(g); g.path = null; g.ord = null; g.plan = []; g.hold = 0; g.drink = 0; g.dead = 1; g.gone = 0; g.deadT = this.t; g.act = A.DEAD; g.an = (g.an + 1) % 10; g.end = g.busy = 1e9; this.ev('dead', { g: g.id });
       for (const o of this.g) if (o !== g && !o.dead && !o.staff && !o.path && this.t >= o.busy && !(this.mini && (o === this.spy || o === this.mini.who)) && !(this.of(o) || {}).mini && hyp(o.x - g.x, o.z - g.z) < 2.4) this.setAct(o, A.PANIC, 1.3); // greta stovintys krūpteli
     }
     victim() { // apnuodyta taurė skirta tik raundo pradžioje parinktam svečiui
@@ -465,7 +466,7 @@
           }
           let vx = dx / d, vz = dz / d; if (g.bn !== p || d < g.bd - .02) { g.bn = p; g.bd = d; g.stuck = 0; } else g.stuck += dt;
           if (this.t - (g.rp || 0) > .5 && (g.stuck > .35 || !last && !this.nav.line(g.x, g.z, p.x, p.z, .15))) { const e = g.path[g.path.length - 1], n = g.stuck; this.go(g, e.x, e.z); if (n > .35) g.av = this.t + 1; g.bn = null; continue; } // kelias užstotas ar nublokštas nuo jo: randa naują
-          if (d > .5 && this.t > (g.av || 0)) for (const o of this.g) { if (o === g) continue; const ox = o.x - g.x, oz = o.z - g.z, od = hyp(ox, oz); if (od < .85 && od > .01 && (ox * vx + oz * vz) / od > .3) { const side = (vx * oz - vz * ox) > 0 ? 1 : -1, k = (.85 - od) * 1.8; const nx = vx + side * vz * k, nz = vz - side * vx * k, n = hyp(nx, nz); if (this.nav.free(g.x + nx / n * .3, g.z + nz / n * .3, .2)) { vx = nx / n; vz = nz / n; } } }
+          if (d > .5 && this.t > (g.av || 0)) for (const o of this.g) { if (o === g || o.gone) continue; const ox = o.x - g.x, oz = o.z - g.z, od = hyp(ox, oz); if (od < .85 && od > .01 && (ox * vx + oz * vz) / od > .3) { const side = (vx * oz - vz * ox) > 0 ? 1 : -1, k = (.85 - od) * 1.8; const nx = vx + side * vz * k, nz = vz - side * vx * k, n = hyp(nx, nz); if (this.nav.free(g.x + nx / n * .3, g.z + nz / n * .3, .2)) { vx = nx / n; vz = nz / n; } } }
           this.step(g, vx, vz, dt, d);
         } else if ((this.of(g) || {}).move && this.t >= g.busy && !(g === this.spy ? this.settle() : this.as(() => this.settle()))) {
           const mv = this.of(g).move; if (g.place >= 0) this.leave(g); this.step(g, mv.x, mv.z, dt, 9);
@@ -704,6 +705,7 @@
       { const x = this.spec; if (x && !x[4] && (this.spy.place !== x[0] || this.t > x[1] + 14)) x[4] = +(this.t + .5).toFixed(2); } // pėdsakas prie naujųjų daiktų pasirodo tik šnipui nuėjus
       { const x = this.spec; if (x && !this.boom && this.map.places[x[0]].skin === 'cannon' && this.t >= x[1] + G.FUSE) { this.boom = 1; this.ev('boom'); } else if (!x) this.boom = 0; }
       this.jamTick(); this.giveTick(); this.sigTick(); this.passTick(); this.runAfter(dt); if (this.cuffQ && this.t >= this.spy.busy && !this.after.length) { this.cuffQ = 0; this.setAct(this.spy, A.CUFF, CUFF_T); } this.pvTick(dt); this.convs(dt); this.waiterTick(dt);
+      for (const g of this.g) if (g.dead && !g.gone && this.t > g.deadT + LIE) g.gone = 1; // gulintis svečias išnyksta, jo vieta atsilaisvina
       for (const g of this.g) if (!g.staff && !this.human(g)) this.brain(g, dt);
       this.moveAll(dt);
     }
@@ -732,7 +734,7 @@
     // Kompaktiška būsena vaizdui, tinklui ir įrašui
     snap(precise) {
       const f = precise ? v => v : v => Math.round(v * 100) / 100;
-      return { t: f(this.t), l: Math.ceil(this.cd !== null ? this.cd : this.left), c: this.cd !== null ? 1 : 0, ...(this.mini && this.mini.id === 'spec' ? { w: this.specAt } : this.pv && this.pv.mini && this.pv.mini.id === 'spec' ? { w: this.pv.specAt } : {}), L: this.list || this.t < (this.listT || 0) ? 1 : 0, b: this.bugAt && this.t >= this.bugAt[0] ? this.bugAt[1] : 0, x: this.spec, ...(this.stolen ? { y: this.stolen } : {}), ...(this.pass ? { o: this.pass } : {}), ...(this.over && this.fin && this.eye ? { f: [this.fin, this.finT, ...this.eye.map(f)] } : {}), ...(this.cfg.hints && this.late ? { d: this.late } : {}), s: this.statues.join(''), h: this.g.filter(g => g.hold >= 20).map(g => g.st), g: this.g.map(g => [f(g.x), f(g.z), f(Math.atan2(Math.sin(g.yaw), Math.cos(g.yaw))), g.act, g.an, g.hold, g.drink && g.drink + 8 * g.dk + (g.rh ? 64 : 0), g.look, ...((K => g.act === A.TAKE && g.pb && !(K && K.mini) ? [g.pi, g.par || 1, this.t < (g.wk || 0) ? 1 : 0, 1] : K && SECRET.includes(g.act) ? g.act === A.FILM || g.act === A.WAVE ? [g.act === A.FILM ? g.touch : 0, g.act === A.FILM ? g.par : 1, K.mini ? 1 : 0, ...(g.act === A.FILM && K.mini ? [g.pg || 0] : [])] : [g.touch, g.par, K.mini ? 1 : 0] : [])(this.of(g)))]) };
+      return { t: f(this.t), l: Math.ceil(this.cd !== null ? this.cd : this.left), c: this.cd !== null ? 1 : 0, ...(this.mini && this.mini.id === 'spec' ? { w: this.specAt } : this.pv && this.pv.mini && this.pv.mini.id === 'spec' ? { w: this.pv.specAt } : {}), L: this.list || this.t < (this.listT || 0) ? 1 : 0, b: this.bugAt && this.t >= this.bugAt[0] ? this.bugAt[1] : 0, x: this.spec, ...(this.stolen ? { y: this.stolen } : {}), ...(this.pass ? { o: this.pass } : {}), ...(this.over && this.fin && this.eye ? { f: [this.fin, this.finT, ...this.eye.map(f)] } : {}), ...(this.cfg.hints && this.late ? { d: this.late } : {}), s: this.statues.join(''), h: this.g.filter(g => g.hold >= 20).map(g => g.st), g: this.g.map(g => [f(g.x), f(g.z), f(Math.atan2(Math.sin(g.yaw), Math.cos(g.yaw))), g.act, g.an, g.hold, g.drink && g.drink + 8 * g.dk + (g.rh ? 64 : 0), g.look, ...(g.gone ? [1] : (K => g.act === A.TAKE && g.pb && !(K && K.mini) ? [g.pi, g.par || 1, this.t < (g.wk || 0) ? 1 : 0, 1] : K && SECRET.includes(g.act) ? g.act === A.FILM || g.act === A.WAVE ? [g.act === A.FILM ? g.touch : 0, g.act === A.FILM ? g.par : 1, K.mini ? 1 : 0, ...(g.act === A.FILM && K.mini ? [g.pg || 0] : [])] : [g.touch, g.par, K.mini ? 1 : 0] : [])(this.of(g)))]) };
     }
   }
 

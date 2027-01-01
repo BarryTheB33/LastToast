@@ -49,7 +49,7 @@
   }
   class Person {
     constructor(L, i) {
-      this.L = L; this.root = new T.Group(); this.ph = i * 1.7; this.seed = i * 2.13; this.headY = 0; this.headX = 0; this.lean = 0; this.leanZ = 0; this.act = 0; this.an = -1; this.at = 0; this.props = {}; this.fall = 0; this.hipd = 0; this.sp = 0; this.gL = this.gR = .15;
+      this.L = L; this.vis = 1; this.root = new T.Group(); this.ph = i * 1.7; this.seed = i * 2.13; this.headY = 0; this.headX = 0; this.lean = 0; this.leanZ = 0; this.act = 0; this.an = -1; this.at = 0; this.props = {}; this.fall = 0; this.hipd = 0; this.sp = 0; this.gL = this.gR = .15;
       const r = this.rec = G.person.rec(L); this.mat = G.person.mat(null); this.build(r.J || J0); if (r.ok) this.dress(); else G.person.load(L, () => { this.build(r.J || J0); this.dress(); });
     }
     dress() { const r = this.rec; if (!r.geo || this.gone) return; this.mesh.geometry = r.geo; this.mesh.visible = true; this.mat.map = r.tex; this.mat.needsUpdate = true; this.edge(); }
@@ -199,7 +199,7 @@
         const F = G.FIN, q = s.gun.T, E = this.mesh.worldToLocal(v4.copy(s.gun.e)), S = this.b[6].rp, y = J.sh.y - .06, dx = E.x, dy = E.y - y, dz = Math.max(.5, E.z), n = Math.hypot(dx, dy, dz), kd = sst(F.turn + .1, F.draw + .25, q), ka = sst(F.aim - .1, F.aim + .35, q), rc = q > F.shot ? Math.exp(-(q - F.shot) * 8) : 0, r0 = R, tr = Math.sin(T0 * 2.1) * .004, g = [-.03 + dx / n * .5, y + dy / n * .5 + .075 * rc + tr, dz / n * .5 - .07 * rc];
         R = r0.map((v, i) => mix(mix(v, coat(-1)[i], kd), g[i], ka)); hx = -Math.atan2(dy, dz) * .8 * ka; hy = 0; lz = 0; ln = .03 * ka - .05 * rc; if (q > F.aim + .12) item = ['gun', -1]; gp = [mix(1.1, -Math.atan2(dy, dz), ka) - .5 * rc, Math.atan2(dx, dz) * ka];
       }
-      const crouch = a === A.PANIC ? this.L.dress ? .06 : .17 : 0; this.alarm(dt); this.fall = a === A.DEAD ? Math.min(1, this.fall + dt * 1.9) : Math.max(0, this.fall - dt * 1.4);
+      const crouch = a === A.PANIC ? this.L.dress ? .06 : .17 : 0; this.alarm(dt); this.fall = a === A.DEAD ? Math.min(1, this.fall + dt * 1.9) : Math.max(0, this.fall - dt * 1.4); this.fade(dt, s.off || this.vis < 1 && a !== A.DEAD && this.fall > 0);
       if (a === A.DEAD) { R = [-.42, 1.2, .1]; L = [.4, 1.3, .1]; hx = -.2; hy = .4; }
       const e = 1 - Math.exp(-dt * 10), e2 = 1 - Math.exp(-dt * 6);
       this.R.lerp(v1.set(...R), e); this.Lh.lerp(v1.set(...L), e); this.headX += (hx - this.headX) * e2; this.headY += (hy - this.headY) * e2 * .7; this.lean += (ln - this.lean) * e2; this.leanZ += (lz - this.leanZ) * e2; this.hipd += (crouch - this.hipd) * e2; this.tL = (this.tL || 0) + (twL - (this.tL || 0)) * e;
@@ -229,6 +229,9 @@
       else if (s.hold && s.hold < 20) { const g = this.prop('bk' + s.hold, () => G.mk.book(G.SHELF_COLORS[(s.hold - 1) % 3]), 8), { leaf, film, hole } = g.userData; g.visible = true; leaf.visible = page >= 0; leaf.rotation.z = mix(.2, PI - .2, Math.max(0, page)); film.visible = reel === 1; hole.visible = cutp; if (reel === 2) { const f = this.prop('film', G.mk.film, 5); f.visible = true; f.quaternion.copy(b[3].quaternion).multiply(b[4].quaternion).multiply(b[5].quaternion).invert(); } }
       if (this.L === G.WAITER) { const g = this.prop('tray', G.mk.tray, 5); g.visible = a !== A.DEAD; g.userData.list.visible = !!s.list; }
       if (a === A.LOUPE) { const g = this.prop('lupa', () => G.mk.loupe(this.L), 5); g.visible = true; }
+    }
+    fade(dt, off) { // apnuodytas svečias pamažu išnyksta; atsiradęs iš naujo išryškėja
+      const v = Math.max(0, Math.min(1, this.vis + (off ? -dt : dt) * .9)); if (v === this.vis) return; this.vis = v; const m = this.mat; if (m.transparent !== v < 1) { m.transparent = v < 1; m.needsUpdate = true; } m.opacity = v; this.root.visible = v > 0; if (this.mesh) this.mesh.castShadow = v > .6; if (this.eg) this.eg.visible = v === 1;
     }
     alarm(dt) { // svečias tapo šnipu (laisvas režimas): kelis kartus lėtai sumirksi raudonai
       if (!(this.al > 0)) return; this.al -= dt; const on = this.al > 0, k = on ? .5 - .5 * Math.cos(this.al * 13) : 0; this.edge(); if (this.eg) this.eg.visible = !on || k > .3; if (on) this.mat.emissive.setRGB(.75 * k, .02 * k, .02 * k); else this.mat.emissive.set(this.tk === 1 ? '#3a2a00' : '#000000');

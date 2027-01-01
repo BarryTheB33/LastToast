@@ -27,5 +27,5 @@ class Pool {
   async play(j, part = 30) { const L = []; for (let k = 0; k < j.n; k += part) L.push(this.one({ ...j, n: Math.min(part, j.n - k), off: (j.off || 0) + k })); return sum(await Promise.all(L)); }
   end() { for (const c of this.w) c.kill(); }
 }
-if (process.argv[2] === 'worker') { const G = load(); process.on('message', j => process.send(run(G, j))); }
+if (process.argv[2] === 'worker') { const G = load(); process.on('message', j => process.send(j.komanda ? require('./komanda.cjs').run(G, j) : run(G, j))); }
 module.exports = { load, run, Pool, merge, sum };

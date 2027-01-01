@@ -1,7 +1,9 @@
+// Kompiuterio žaidėjai papildomoms rolėms: G.Crew – žaidžiant prieš kompiuterį (antras snaiperis, spoteris, provokatorius).
 // Rolių mokymai: tikras vietinis raundas, kuriame trūkstamas roles vaidina kompiuteris.
 // G.LES – pamokos (žingsniai: t – ką rodyti, on – pradėjus, tick – kol vyksta, ok – kada baigta), G.Lesson – kas tuo metu valdo kitus žaidėjus. Kambaryje nenaudojama.
 (window => {
   const G = window.G, A = G.ACT, hyp = Math.hypot, lc = t => t.charAt(0).toLowerCase() + t.slice(1), BOT = { snp: 'bot-snp', sn2: 'bot-sn2', prv: 'bot-prv', spt: 'bot-spt' };
+  G.BOTS = BOT; G.botName = id => ({ 'bot-snp': 'Snaiperis', 'bot-sn2': '2 snaiperis', 'bot-prv': 'Provokatorius', 'bot-spt': 'Spoteris' }[id]);
   const MS = ['bug', 'pass', 'inspect', 'flirt', 'print', 'phone'].reduce((a, k) => a | 1 << G.MISSION_IDS.indexOf(k), 0);
   // spoterio ženklai snaiperio akimis
   const sign = (k, c, t) => ({ t: L => t.replace('%', L.nm(L.pick)), on(L) { L.pick = k === 'g' ? L.guest() : L.place(); L.p0 = L.s.t; }, tick(L) { if (!L.h.sp.s || L.h.sp.s[3] < L.s.t) { L.h.sp.at = -99; L.say('spt', 'sg', k === 'g' ? L.pick : L.pick.id, k, c); } }, ok: L => L.for(9) });
@@ -16,7 +18,7 @@
     spt: {
       n: 'Spoteris', role: 'sniper', R: { spy: 'ai', snp: BOT.snp, prv: BOT.prv, spt: 'me' }, cfg: { spot: 1, prov: 1 }, st: [
         { t: 'Jūs – spoteris: nešaunate, bet aiškiai matote visą salę. Apsidairykite: tempkite vaizdą.', ok: L => L.for(2) && !!L.looked() },
-        { t: 'Paspauskite svečią ir ratuke – „Sekti“. Snaiperis nuolat matys, kur tas svečias yra.', ok: L => L.h.sp.f >= 0 },
+        { t: 'Paspauskite svečią ir ratuke – „Sekti“, arba paspauskite jo portretą apačioje. Svečias bus apvestas geltonai. Snaiperiai nemato, ką sekate.', ok: L => L.h.sp.f >= 0 },
         { t: 'Paspauskite svečią ir pasirinkite ženklą. Šnipo ikona geltona – gal šnipas, raudona – tikrai šnipas. Kita ikona – provokatorius, taip pat gal arba tikrai.', ok: L => L.h.sp.at > L.t0 && !!L.h.sp.s && L.h.sp.s[0] === 'g' },
         { t: L => `Ženklas matomas 5 s, o jam dingus prasideda 10 s pauzė. Snaiperis jau žiūri į jūsų parodytą svečią. ${L.s.t < L.h.sp.at + 15 ? 'Palaukite pauzės pabaigos.' : 'Dabar parodykite vietą: paspauskite baltą tašką ir pasirinkite „?“ arba „!“.'}`, ok: L => L.h.sp.at > L.t0 && !!L.h.sp.s && L.h.sp.s[0] === 'p' },
         { t: 'Kartą per raundą galite patikrinti vietą: paspauskite baltą tašką ir „Patikrinti“. Sužinosite, ar ten kas nors pasikeitė.', ok: L => !!L.h.sp.ck },
@@ -43,14 +45,71 @@
         sign('g', 'ys', 'Geltona šnipo ikona: gal šnipas. Spoteris rodo svečią %. Jei jo nematyti, prie krašto yra rodyklė.'), sign('g', 'rs', 'Raudona šnipo ikona: spoteris įsitikinęs, kad % yra šnipas.'),
         sign('g', 'yp', 'Geltona provokatoriaus ikona: gal % yra provokatorius.'), sign('g', 'rp', 'Raudona provokatoriaus ikona: % tikrai provokatorius, į jį nešaukite.'),
         sign('p', 'y', 'Geltonas klaustukas: patikrinkite vietą „%“.'), sign('p', 'r', 'Raudonas šauktukas: čia kažkas pasikeitė („%“).'),
-        { end: 1, t: L => `Spoteris seka svečią ${L.nm(L.h.sp.f)}: akis nedingsta. Kiti ženklai raunde matomi 5 s, po jų – 10 s pauzė.`, on(L) { if (L.h.sp.f < 0) L.say('spt', 'fo', L.guest()); }, tick(L) { if (L.s.t > L.h.sp.at + 16) { const g = L.s.r() < .7; L.say('spt', 'sg', g ? L.guest() : L.place().id, g ? 'g' : 'p', g ? ['ys', 'rs', 'yp', 'rp'][Math.floor(Math.random() * 4)] : Math.random() < .5 ? 'y' : 'r'); } } }] },
+        { end: 1, t: 'Tiek ženklų ir yra. Raunde jie matomi 5 s, po to spoteriui 10 s pauzė. Ką spoteris seka, jūs nematote.', tick(L) { if (L.s.t > L.h.sp.at + 16) { const g = L.s.r() < .7; L.say('spt', 'sg', g ? L.guest() : L.place().id, g ? 'g' : 'p', g ? ['ys', 'rs', 'yp', 'rp'][Math.floor(Math.random() * 4)] : Math.random() < .5 ? 'y' : 'r'); } } }] },
   };
-  G.Lesson = class {
+  G.Crew = class {
+    constructor(h, lv) { this.h = h; this.lv = lv || 1; this.on = null; }
+    // naujas raundas – nauji „protai“; vieno snaiperio rolę 'ai' toliau valdo G.AiSniper iš Host
+    reset() {
+      const h = this.h, s = this.on = h.sim, r = h.roles; this.s = s; this.br = {}; this.cl = {}; this.was = {}; this.nextP = 6 + Math.random() * 8; this.chg = s.cfg.time * (.5 + Math.random() * .35); this.sa = -99; this.mkT = 0; this.ppk = ''; this.nextS = 14 + Math.random() * 10; this.ckT = s.cfg.time * (.3 + Math.random() * .3); this.near = 0;
+      for (const k of ['snp', 'sn2', 'spt']) if (r[k] === BOT[k]) { const b = this.br[k] = new G.AiSniper(s, this.lv); b.k = { ...b.k, see: b.k.see * (k === 'spt' ? .5 : r.snp === BOT.snp ? .7 : .85) }; } // keliese kiekvienas pastebi mažiau, kad šnipas turėtų progą
+    }
+    get minds() { const L = ['snp', 'sn2'].filter(k => this.br[k]).map(k => this.br[k]); return this.h.bot ? [...L, this.h.bot] : L; }
+    say(k, ...c) { this.h.cmd(BOT[k], [0, ...c]); }
+    tick(dt) {
+      const h = this.h, s = h.sim; if (!s || h.ph !== 'play' || s.over) return; if (this.on !== s) this.reset(); const r = h.roles, gz = s.gz;
+      // rankogalio gestas: kas jį pastebėjo, tą svečią laiko provokatoriumi – todėl apsimesti gali ir šnipas
+      if (s.cfg.pr) for (const g of s.g) { const on = g.act === A.CUFF; if (on && !this.was[g.id]) for (const b of [...this.minds, this.br.spt].filter(Boolean)) if (Math.random() < b.k.see * (b === this.br.spt || hyp(g.x - b.ax, g.z - b.az) < 2.5 ? 1.2 : .4)) { if (b.sus[g.id] > 0) b.sus[g.id] *= .25; (b.cuf = b.cuf || {})[g.id] = 1; } this.was[g.id] = on; }
+      if (h.sp.at !== this.sa) { this.sa = h.sp.at; if (h.sp.s) for (const b of this.minds) this.hint(b, h.sp.s); }
+      for (const k of ['snp', 'sn2']) { const b = this.br[k]; if (!b) continue; const id = b.tick(dt); h.see(BOT[k], b.aim()); if (id !== null && !h.pp) this.say(k, 'shoot', id); if (s.over) return; }
+      this.votes(); this.marks(); if (this.br.spt) this.spotter(dt); s.gz = gz; this.prov();
+    }
+    need(b) { return b.P.need * b.k.sure; }
+    // spoterio ženklas nukreipia žvilgsnį ir pakeičia įtarimą, bet pats savaime šūvio nelemia
+    hint(b, [k, id, c]) {
+      const n = this.need(b), s = this.s, push = g => { b.focus = g; b.next = s.t + 5; }; if (k === 'g') { if (c[1] === 's') { b.add(id, n * (c === 'rs' ? .55 : .2)); push(id); } else if (b.sus[id] > 0) b.sus[id] *= c === 'rp' ? .15 : .5; return; }
+      const L = s.g.filter(g => g.place === id && b.sus[g.id] > -50); for (const g of L) b.add(g.id, n * (c === 'r' ? .3 : .12) / Math.sqrt(L.length)); if (L.length) push(L[Math.floor(Math.random() * L.length)].id);
+    }
+    // kito snaiperio siūlymas: sutinka, jei ir pats įtaria. Kiekvienas siūlymas šiek tiek įtikina
+    votes() {
+      const h = this.h, s = this.s, q = h.pp; if (!q) { if (this.ppk && h.nx && h.nx.k === this.ppk[0] && this.br[h.nx.k]) { const b = this.br[h.nx.k]; if (b.sus[this.ppk[1]] > 0) b.sus[this.ppk[1]] *= .6; } this.ppk = ''; return; }
+      const k = q.k === 'snp' ? 'sn2' : 'snp', b = this.br[k]; if (!this.ppk) { this.ppk = [q.k, q.g]; this.vt = s.t + (h.rest < 10 ? 1 : 2.5 + Math.random() * 2); if (b) { b.add(q.g, this.need(b) * .3); b.focus = q.g; b.next = s.t + 6; } } if (!b || s.t < this.vt) return;
+      const v = b.sus[q.g], top = b.sus.filter(x => x > v).length; this.say(k, 'vt', v > this.need(b) * (h.rest < 20 ? .35 : .6) || v > this.need(b) * .35 && !top ? 1 : 0, q.g);
+    }
+    // abiejų snaiperių žymos: kompiuteris savo įtariamuosius pažymi, o į žmogaus žymas atsižvelgia
+    marks() {
+      const h = this.h, s = this.s; if (s.t < this.mkT) return; this.mkT = s.t + 1.5; for (const [k, f, o] of [['snp', 'mk', 'mk2'], ['sn2', 'mk2', 'mk']]) {
+        const b = this.br[k]; if (!b || !h.roles[k === 'snp' ? 'sn2' : 'snp']) continue; const n = this.need(b), t = s.g.map(g => b.sus[g.id] < -50 ? 0 : b.sus[g.id] > n * .5 ? 1 : b.cuf && b.cuf[g.id] ? 2 : 0).join(''); if (h[f] !== t) h.marks(BOT[k], t);
+        const now = h[o] || '', p = this['o' + k] || ''; if (now !== p) { this['o' + k] = now; for (let i = 1; i < now.length; i++) if (now[i] !== (p[i] || '0') && b.sus[i] > -50) { if (now[i] === '1') b.add(i, n * .12); if (now[i] === '2' && b.sus[i] > 0) b.sus[i] *= .6; } }
+      }
+    }
+    spotter(dt) {
+      const h = this.h, s = this.s, b = this.br.spt, q = h.sp, n = this.need(b), sure = b.tick(dt); let a = 1; for (const g of s.g) if (b.sus[g.id] > b.sus[a]) a = g.id;
+      if (b.sus[a] > n * .4 && q.f !== a && s.t > (this.foT || 0)) { this.foT = s.t + 6; this.say('spt', 'fo', a); }
+      if (!q.ck && s.t > this.ckT) { const L = s.map.places.filter(p => p.t !== 'conv' && b.chance({ place: p.id, there: 1 }) > 0), p = (L.length ? L : s.map.places)[Math.floor(Math.random() * (L.length || s.map.places.length))]; this.say('spt', 'ck', p.id); if (q.ck && q.ck[1]) this.tell = p.id; }
+      if (s.t < q.at + 15.2 || s.t < this.nextS) return; const go = (...c) => { this.say('spt', 'sg', ...c); this.nextS = s.t + 15 + Math.random() * 10; };
+      if (sure !== null) return go(sure, 'g', 'rs'); if (this.tell !== undefined) { const t = this.tell; this.tell = undefined; return go(t, 'p', 'r'); } const c = b.cuf && Object.keys(b.cuf).find(i => !this.cl[i] && !s.g[i].dead); if (c && h.cfg.pr) { this.cl[c] = 1; return go(+c, 'g', 'yp'); } if (b.sus[a] > n * .4) return go(a, 'g', 'ys');
+      if (s.t > Math.max(q.at, 0) + 32) { const L = s.map.places.filter(p => p.t !== 'conv' && s.used(p).size && b.chance({ place: p.id, there: 1 }) > 0); if (L.length) go(L[Math.floor(Math.random() * L.length)].id, 'p', 'y'); } // nieko aiškaus nematydamas pasiūlo patikrinti vietą
+    }
+    // provokatorius: nueina prie misijos vietos, suvaidina, atsikvepia. Kiekvieną misiją – kartą; antroje raundo pusėje kartą keičia svečią
+    prov() {
+      const s = this.s, v = s.pv, les = !!this.d; if (this.h.roles.prv !== BOT.prv || !v || !v.on) return; if (v.mini) { if (s.t > v.mini.t + (les ? 4.5 : this.mi = this.mi || 3.5 + Math.random() * 3)) { s.as(() => s.do(v.mini.id, 1)); this.mi = 0; this.nextP = s.t + (les ? 6 : 7 + Math.random() * 14); } return; }
+      const g = v.spy; if (les && this.step.still || s.sig || s.t < this.nextP || s.t < g.busy || g.path || v.move || v.cuff || v.after.length) return; this.nextP = s.t + .4;
+      if (!les) { if (!v.used && s.t > this.chg) { if (!s.pvWhy) { this.say('prv', 'chg'); this.nextP = s.t + 3; return; } if (s.t > this.chg + 20) this.chg = 1e9; } if (!v.see && !s.aiSpy && hyp(s.spy.x - g.x, s.spy.z - g.z) < 1.8 && (this.near += .4) < 6) return; } // prie jo priėjusio žmogaus šnipo trumpam palaukia, kad spėtų atpažinti
+      if (s.pm.every(m => v.m[m].done)) { if (!les) { s.as(() => s.goto(Math.floor(Math.random() * s.map.places.length))); this.nextP = s.t + 10 + Math.random() * 12; return; } for (const m of s.pm) v.m[m] = { p: 0, done: false, t: 0 }; } if (les && v.m.inspect && !v.m.inspect.done) v.inspected = {};
+      const todo = s.pm.filter(m => !v.m[m].done); s.as(() => {
+        const L = s.actions(), a = L.find(a => a.m && todo.includes(a.m) && !(a.test > 1)); if (a) { if (a.test === 1) { if (s.begin(a.id)) return; } else { s.do(a.id); this.nextP = s.t + 1; return; } }
+        const has = id => L.some(q => q.id === id); if (g.drink && has('sip')) { s.do('sip'); this.nextP = s.t + 2; return; } if (todo.some(m => ['swap', 'inspect', 'print'].includes(m)) && has('pick')) { s.do('pick'); return; } if (todo.includes('film') && has('book')) { s.do('book'); return; } if (g.hold >= 20 && has('put')) { s.do('put'); return; } if (g.hold && has('bookput')) { s.do('bookput'); return; } if (s.offer && s.offer.to === g.id) { s.do('refuse'); return; }
+        const near = L.find(q => /^close/.test(q.id) && !(q.test > 1)); if (near && Math.random() < .6) { s.do(near.id); this.nextP = s.t + 1.5; return; }
+        const m = todo[Math.floor(Math.random() * todo.length)], T = { bug: s.g[0], flirt: s.target }[m], sp = s.spec && G.MISSIONS[m].map ? [s.map.places[s.spec[0]]] : null, t = { steal: 'shelf', film: 'shelf', phone: 'bar', list: 'bar', poison: 'bar', watch: 'conv', call: 'window', hand: 'shelf' }[m] || 'statue', P = sp || (T ? [s.pl(T)].filter(Boolean) : s.map.places.filter(p => p.t === t && s.used(p).size < p.slots.length)); s.goto(P.length ? P[Math.floor(Math.random() * P.length)].id : Math.floor(Math.random() * s.map.places.length)); this.nextP = s.t + (les ? 3 : 4 + Math.random() * 5);
+      });
+    }
+  };
+  G.Lesson = class extends G.Crew {
     // ui: kb(veiksmas, mygtukas) – kaip vadinti klavišą; looked() – ar žaidėjas jau apsidairė; show(id) – svečias sumirksi
-    constructor(h, key, step, ui) { Object.assign(this, { h, key, d: G.LES[key], i: (q => q && q.from !== undefined ? q.from : step || 0)(G.LES[key].st[step || 0]), t0: -1, cf: {}, eye: {}, nextP: 2, nextE: 0, mk: null }, ui); this.s = h.sim; this.s.need = 99; this.s.slow = true; this.s.sigCd = 0; if (this.d.R.prv) this.s.cuffed = this.d.R.spy === 'ai' ? 1 : 0; }
+    constructor(h, key, step, ui) { super(h, 2); Object.assign(this, { h, key, d: G.LES[key], i: (q => q && q.from !== undefined ? q.from : step || 0)(G.LES[key].st[step || 0]), t0: -1, cf: {}, eye: {}, nextP: 2, nextE: 0, mk: null }, ui); this.s = h.sim; this.s.need = 99; this.s.slow = true; this.s.sigCd = 0; if (this.d.R.prv) this.s.cuffed = this.d.R.spy === 'ai' ? 1 : 0; }
     static cfg(key, map) { return { map, guests: 15, of: 6, need: 6, time: 60, hints: 0, ms: MS, blur: 30, ...G.LES[key].cfg }; }
     get step() { return this.d.st[this.i]; } get text() { const t = this.step.t; return typeof t === 'function' ? t(this) : t; }
-    say(k, ...c) { this.h.cmd(BOT[k], [0, ...c]); }
     for(n) { return this.t0 >= 0 && this.s.t > this.t0 + n; }
     nm(x) { return x && x.slots ? G.placeName(x) : x >= 0 ? this.s.looks[x].n : ''; }
     guest(no) { const s = this.s, L = s.g.filter(g => g.id && !g.staff && !g.dead && g.id !== no && g !== s.spy && !(s.pv && g === s.pv.spy)); return L[Math.floor(Math.random() * L.length)].id; }
@@ -68,16 +127,6 @@
         const e = this.eye[k] = this.eye[k] || {}; if (q && q[3] > s.t && k === 'snp') { e.g = q[0] === 'g' ? q[1] : undefined; e.p = q[0] === 'p' ? M.places[q[1]] : null; e.to = s.t + 4; } else if (!(s.t < e.to)) { e.g = this.guest(); e.p = null; e.to = s.t + 3 + Math.random() * 4; }
         const o = e.p || s.g[e.g] || { x: 0, z: 0 }, f = 1 - Math.exp(-dt * 2.5); e.x = (e.x || 0) + (o.x - (e.x || 0)) * f; e.z = (e.z || 0) + (o.z - (e.z || 0)) * f; this.h.see(BOT[k], [0, 3.6, M.d / 2 + Math.max(6, M.w * .6), e.x, 1.2, e.z]);
       }
-    }
-    // provokatorius: nueina prie misijos vietos, suvaidina ir trumpam atsikvepia
-    prov() {
-      const s = this.s, v = s.pv; if (this.d.R.prv !== BOT.prv || !v || !v.on) return; if (v.mini) { if (s.t > v.mini.t + 4.5) { s.as(() => s.do(v.mini.id, 1)); this.nextP = s.t + 6; } return; }
-      const g = v.spy; if (this.step.still || s.sig || s.t < this.nextP || s.t < g.busy || g.path || v.move || v.cuff || v.after.length) return; this.nextP = s.t + .4; if (s.pm.every(m => v.m[m].done)) for (const m of s.pm) v.m[m] = { p: 0, done: false, t: 0 }; if (v.m.inspect && !v.m.inspect.done) v.inspected = {};
-      const todo = s.pm.filter(m => !v.m[m].done); s.as(() => {
-        const L = s.actions(), a = L.find(a => a.m && todo.includes(a.m) && !(a.test > 1)); if (a) { if (a.test === 1) { if (s.begin(a.id)) return; } else { s.do(a.id); this.nextP = s.t + 1; return; } }
-        const has = id => L.some(q => q.id === id); if (g.drink && has('sip')) { s.do('sip'); this.nextP = s.t + 2; return; } if (todo.some(m => ['swap', 'inspect', 'print'].includes(m)) && has('pick')) { s.do('pick'); return; } if (g.hold >= 20 && has('put')) { s.do('put'); return; } if (g.hold && has('bookput')) { s.do('bookput'); return; } if (s.offer && s.offer.to === g.id) { s.do('refuse'); return; }
-        const m = todo[Math.floor(Math.random() * todo.length)], T = { bug: s.g[0], flirt: s.target }[m], t = { steal: 'shelf', phone: 'bar' }[m] || 'statue', P = T ? [s.pl(T)].filter(Boolean) : s.map.places.filter(p => p.t === t && s.used(p).size < p.slots.length); if (P.length) s.goto(P[Math.floor(Math.random() * P.length)].id); this.nextP = s.t + 3;
-      });
     }
     // šnipas prieina prie provokatoriaus ir duoda ženklą
     meet() {

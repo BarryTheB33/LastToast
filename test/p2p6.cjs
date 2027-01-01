@@ -62,6 +62,6 @@ const shot = async (p, n, w, h) => {
 
   step = 'kitas raundas su kompiuteriu';
   await d.evaluate(() => { G.view.pick = () => ({ id: G.S.p.id, p: { x: 0, y: 1, z: 0 } }); for (let i = 0; i < 2; i++) dispatchEvent(new KeyboardEvent('keydown', { code: i ? 'Enter' : 'Space' })); });
-  await W(d, () => G.S.m.ph === 'end'); await d.waitForSelector('[data-a=next]', { timeout: T }); ok((await d.textContent('.score')).includes('Kompiuteris'), 'rezultate įrašytas kompiuteris'); await go(d, '[data-a=next]'); await W(d, () => G.S.st === 'brief'); ok(await d.evaluate(() => G.S.role === 'spy' && G.S.m.snp === 'ai'), 'rolės susikeičia, kompiuteris lieka');
+  await W(d, () => G.S.m.ph === 'end'); await d.waitForSelector('[data-a=next]', { timeout: T }); ok((await d.textContent('.sct')).includes('Kompiuteris'), 'rezultate įrašytas kompiuteris'); await go(d, '[data-a=next]'); await W(d, () => G.S.st === 'brief'); ok(await d.evaluate(() => G.S.role === 'spy' && G.S.m.snp === 'ai'), 'rolės susikeičia, kompiuteris lieka');
   console.log('klaidos', err); await b.close(); if (bad || err.length) process.exit(1); console.log('VISKAS GERAI');
 })().catch(e => { console.log('KRITO', step, e.message.slice(0, 400), err); process.exit(1); });

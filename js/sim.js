@@ -113,10 +113,11 @@
       const up = this.only ? [] : r.shuffle(this.g.slice(0, -1)).slice(0, Math.max(3, Math.round((this.g.length - 2) * .27)));
       for (const g of this.only ? [this.spy, ...rels, ...this.g.filter(q => q !== this.spy && !rels.includes(q))] : this.g) {
         if (g === this.waiter) { const p = this.rndPoint(); g.x = p.x; g.z = p.z; continue; } if (up.includes(g)) continue;
-        const o = this.freePlaces(g).filter(p => this.only === 'hand' && g === rel ? p.t !== 'conv' && p.slots.length > 1 : p.t === 'conv' ? !rels.includes(g) || p.id !== this.spy.place : (!this.only || g !== this.spy && !rels.includes(g)) && r() < .45), p = o.length ? r.pick(o) : r.pick(this.freePlaces(g));
+        const how = this.only ? 0 : r(), ob = how > .68; // stovintys: dalis beveik iškart eina kitur, dalis iškart imasi salės daiktų, kiti lieka kaip stovėję
+        const o = this.freePlaces(g).filter(p => this.only === 'hand' && g === rel ? p.t !== 'conv' && p.slots.length > 1 : p.t === 'conv' ? !rels.includes(g) || p.id !== this.spy.place : (!this.only || g !== this.spy && !rels.includes(g)) && r() < .45), th = ob ? this.freePlaces(g).filter(p => ['statue', 'shelf', 'bar', 'prop'].includes(p.t) || p.skin === 'slots' && G.isSpec(this.map, p)) : [], p = th.length ? r.pick(th) : o.length ? r.pick(o) : r.pick(this.freePlaces(g));
         this.reserve(g, p); const s = p.slots[g.slot]; g.x = s.x; g.z = s.z; g.yaw = s.yaw; g.there = true; g.arr = 0;
         if (r() < .35) this.pour(g, 1 + r.int(3));
-        if (rels.includes(g)) g.plan = this.only === 'hand' ? [{ w: 1e9 }] : [{ conv: 1, until: 1e9, stay: 1 }]; else if (g !== this.spy || this.aiSpy) this.planAt(g, p, true);
+        if (rels.includes(g)) g.plan = this.only === 'hand' ? [{ w: 1e9 }] : [{ conv: 1, until: 1e9, stay: 1 }]; else if (g !== this.spy || this.aiSpy) { this.planAt(g, p, true); if (!this.only && how < .3) g.plan = [{ w: r.range(.3, 6) }]; else if (th.length && g.plan[0] && g.plan[0].w) g.plan[0].w = r.range(.2, 2.5); }
       }
       for (const g of up) {
         let p; for (let i = 0; i < 40; i++) { p = this.rndPoint(); if (!this.g.some(q => q !== g && (q.there || q.path || q === this.waiter) && hyp(q.x - p.x, q.z - p.z) < .8)) break; } g.x = p.x; g.z = p.z;

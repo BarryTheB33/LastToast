@@ -1,0 +1,9 @@
+// Ką svečiai veikia raundo pradžioje: node tools/pradzia.cjs [raundų salei] – kas 5 s: kiek svečių pajudėjo iš vietos ir kiek pradėjo ką nors daryti su daiktais
+require('../js/data.js'); require('../js/layouts.js'); require('../js/sim.js'); const G = globalThis.G, A = G.ACT, N = +process.argv[2] || 8; G.MAPS.forEach(m => G.prepareMap(m));
+const B = 6, mv = Array(B).fill(0), ob = Array(B).fill(0), cum = Array(B).fill(0), obc = Array(B).fill(0); let n = 0, walk = 0, sp = [0, 0], al = [0, 0], spn = 0;
+for (let map = 0; map < G.MAPS.length; map++) for (let k = 0; k < N; k++) {
+  const s = new G.Sim(1000 * map + k * 77 + 5, { ...G.DEFAULT_CFG, map, guests: 18, of: 5, need: 5, time: 240 }, { aiSpy: 2 }), L = s.g.filter(g => g.id && !g.staff), was = L.map(g => !!g.path), on = L.map(g => g.path ? 1 : 0), did = L.map(() => 0), pre = L.map(g => g.act); walk += was.filter(Boolean).length; n += L.length; spn++; const first = L.map(() => 99);
+  for (let i = 0; i < B * 5 * 30; i++) { s.tick(1 / 30); if (s.over) break; const b = Math.floor(i / 150); L.forEach((g, j) => { const w = !!g.path; if (w && !was[j]) { mv[b]++; if (!on[j]) { on[j] = 1; cum[b]++; first[j] = Math.min(first[j], s.t); } } was[j] = w; if (g.act !== pre[j] && [A.REACH, A.ORDER, A.TAKE, A.INSPECT, A.TRAY].includes(g.act)) { ob[b]++; if (!did[j]) { did[j] = 1; obc[b]++; first[j] = Math.min(first[j], s.t); } } pre[j] = g.act; }); }
+  L.forEach((g, j) => { const q = first[j] < 6; if (g.spy) sp[0] += q; else { al[0] += q; al[1]++; } });
+}
+const p = (v, d = n) => Math.round(v / d * 100) + ' %'; let c = 0, o = 0; console.log('iškart eina', p(walk)); for (let b = 0; b < B; b++) { c += cum[b]; o += obc[b]; console.log(`${b * 5}–${b * 5 + 5} s: stovėjusių pajudėjo ${p(cum[b])} (iš viso ${p(c)}), pradėjo veiksmą su daiktu ${p(obc[b])} (iš viso ${p(o)})`); } console.log(`per 6 s kuo nors užsiėmė: šnipas (kompiuteris) ${p(sp[0], spn)}, kiti svečiai ${p(al[0], al[1])}`);

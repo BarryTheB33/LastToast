@@ -43,7 +43,7 @@
       if (this.t < this.missCd || k === 'flirt' && this.t < this.flirtCd) return; if (this.t - j.t0 > 75) { this.fails++; this.redo[k] = this.t; this.ev('giveup', { m: k }); return this.drop(); }
       if (s.hold && k !== 'film' && !(TABLE[k] && s.hold >= G.HOLD_STATUE)) return empty();
       if (k === 'film') return this.doFilm(has, p, s);
-      if (k === 'list') { const a = has('list'); if (a) return this.use(a); if (!s.there) this.visit('conv'); return; }
+      if (k === 'list') { const a = has('list'), h = has('hail'); if (a) return this.use(a); if (h && !h.test && this.t > j.t0 + 1) { this.do('hail'); return; } if (!s.there) this.visit('conv'); return; }
       if (k === 'poison' && this.tox) { const a = has('give') || has('closeg'); if (a) return this.use(a); }
       const ids = { pass: ['pass', 'closep'], hand: ['hand', 'closeh'], ident: ['ear'], flirt: ['flirt', 'closer'], bug: ['bug', 'closea'], steal: ['steal'], poison: ['poison', 'order'], phone: ['phone', 'closeph'] }[k] || (TABLE[k] ? [k, 'pick'] : ['spec']); for (const id of ids) { const a = has(id); if (a && a.test === 5) this.fake = (this.fake + 1) % 6; else if (a) return this.use(a); }
       const w = k === 'poison' && this.tox ? this.prey : this.who(k); if (w) { if (w.path || this.t < j.w) return; j.w = this.t + 1.5; if (k === 'hand') return; const q = this.pl(w); if (q && q.t === 'conv' && s.place !== q.id) { this.goto(q.id); return; } for (let i = 0; i < 24; i++) { const r = i < 12 ? 1.3 : 2.4, a = i / 12 * Math.PI * 2, x = w.x + Math.sin(a) * r, z = w.z + Math.cos(a) * r; if (this.nav.free(x, z) && hyp(x - s.x, z - s.z) > .5) { this.gotoPoint(x, z); return; } } return; }

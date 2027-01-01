@@ -4,7 +4,7 @@
 (function () {
   const G = window.G, rid = () => Math.random().toString(36).slice(2, 12);
   const obj = v => v && typeof v === 'object' && !Array.isArray(v), wait = ms => new Promise(r => setTimeout(r, ms));
-  const free = (m, has) => { const on = m.ph && m.ph !== 'lobby' ? 1 : 0; return { cfg: m.cfg || 0, on, ai: on && (m.spy === 'ai' || m.snp === 'ai') ? 1 : 0, free: G.rolesOn(m.cfg).filter(k => !has(m[k]) && !(k === 'prv' && on && !m.cfg.pr)).slice(Array.isArray(m.rn) ? m.rn.length : 0) }; };
+  const free = (m, has) => { const on = m.ph && m.ph !== 'lobby' ? 1 : 0; return { cfg: m.cfg || 0, on, ai: on && [m.spy, m.snp].some(id => /^(ai$|bot-)/.test(id || '')) ? 1 : 0, free: G.rolesOn(m.cfg).filter(k => !has(m[k]) && !(k === 'prv' && on && !m.cfg.pr)).slice(Array.isArray(m.rn) ? m.rn.length : 0) }; };
   const clean = (code, i) => ({ code, cfg: i.cfg, n: String(i.n || 'Svečias').slice(0, 18), c: +i.c | 0, max: +i.max | 0, lock: !!i.lock, on: !!i.on, ai: !!i.ai, free: G.ROLES.filter(k => Array.isArray(i.free) && i.free.includes(k)) });
   class Claude {
     static async make() { const c = window.claude; if (!c || !c.use) return null; const r = await Promise.race([c.use('room'), new Promise(s => setTimeout(() => s(null), 60000))]).catch(() => null); return r ? new Claude(r) : null; }

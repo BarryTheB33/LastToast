@@ -64,7 +64,7 @@
       const C = G.AI.crew, r = this.h.roles; for (const k of ['snp', 'sn2', 'spt']) if (r[k] !== BOT[k]) delete this.br[k]; else if (!this.br[k]) { const b = this.br[k] = new G.AiSniper(this.s, this.lvOf(k)); b.k = { ...b.k, see: b.k.see * (k === 'spt' ? C.spt.see : r.snp === BOT.snp && r.sn2 === BOT.sn2 ? this.L.team : 1), ...(k !== 'spt' && r.sn2 ? { sure: b.k.sure * C.duo.sure } : {}) }; if (k === 'spt') b.all = 1 + (C.spt.all - 1) * this.lk(k).wit; } // keliese kiekvienas pastebi mažiau, kad šnipas turėtų progą
     }
     // žmogaus komandos draugas net lengvame lygyje žaidžia bent vidutiniškai: lengvas turi būti priešininkas, o ne pagalba
-    lvOf(k) { return G.allyLv(this.h.roles, k, this.lv); }
+    lvOf(k) { return G.allyLv(this.h.roles, k, (this.h.lvs || {})[k] || this.lv); }
     get L() { return G.AI.crewLv[this.lv] || G.AI.crewLv[2]; }
     lk(k) { return G.AI.crewLv[this.lvOf(k)] || G.AI.crewLv[2]; }
     get minds() { const L = ['snp', 'sn2'].filter(k => this.br[k]).map(k => this.br[k]); return this.h.bot ? [...L, this.h.bot] : L; }

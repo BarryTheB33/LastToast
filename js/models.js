@@ -37,12 +37,12 @@
   const dark = (c, k = .7) => '#' + C(c).multiplyScalar(k).getHexString();
 
   const DOWN = V(0, -1, 0), q1 = new T.Quaternion(), q2 = new T.Quaternion(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V();
-  const EMPTY = new T.BufferGeometry(); EMPTY.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0], 3)); const AP = 38 * PI / 180;
+  const gm = new T.Matrix4(), ge = new T.Euler(), EMPTY = new T.BufferGeometry(); EMPTY.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0], 3)); const AP = 38 * PI / 180;
   const J0 = { sh: [.18, 1.385, -.01], el: [.34, 1.18, -.01], wr: [.49, .99, -.01], th: [.1, .92, 0], kn: [.1, .5, .02], an: [.09, .08, 0], neck: [0, 1.46, 0], head: [0, 1.53, .02], g1: [.55, .91, 0], g2: [.57, .88, 0], tb: [.51, .95, .04], my: 1.56, eY: 1.62, top: 1.74 };
   // rankinis laikrodis ant viršutinės kairio riešo pusės: matomas tik kol į jį žiūrima. Dirželis prigludęs: ploniausia riešo vieta išmatuojama iš paties veikėjo modelio
   function wristWatch(o) {
     const P = o.mesh.geometry.attributes.position, I = o.mesh.skeleton.boneInverses[5], v = new T.Vector3(), Q = []; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(I); if (Math.abs(v.y) < .06 && Math.hypot(v.x, v.z) < .085) Q.push([v.x, v.y, v.z]); }
-    let b = null; for (let y = -.012; y < .036; y += .004) { const L = Q.filter(q => Math.abs(q[1] - y) < .009); if (L.length < 6) continue; const X = L.map(q => q[0]), Z = L.map(q => q[2]), x0 = Math.min(...X), x1 = Math.max(...X), z0 = Math.min(...Z), z1 = Math.max(...Z), c = { y, x: (x0 + x1) / 2, z: (z0 + z1) / 2, rx: (x1 - x0) / 2, rz: (z1 - z0) / 2 }; if (!b || c.rx * c.rz < b.rx * b.rz) b = c; } b = b || { y: .01, x: 0, z: 0, rx: .026, rz: .026 };
+    let b = null; for (let y = -.016; y < .014; y += .004) { const L = Q.filter(q => Math.abs(q[1] - y) < .009); if (L.length < 6) continue; const X = L.map(q => q[0]), Z = L.map(q => q[2]), x0 = Math.min(...X), x1 = Math.max(...X), z0 = Math.min(...Z), z1 = Math.max(...Z), c = { y, x: (x0 + x1) / 2, z: (z0 + z1) / 2, rx: (x1 - x0) / 2, rz: (z1 - z0) / 2 }; if (!b || c.rx * c.rz < b.rx * b.rz) b = c; } b = b || { y: .01, x: 0, z: 0, rx: .026, rz: .026 };
     const g = new T.Group(), add = (to, geo, c, r = .5, m = 0) => { const e = new T.Mesh(geo, new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m, side: T.DoubleSide })); to.add(e); return e; }, R = Math.max(.015, Math.min(.021, b.rz * .72)); g.position.set(b.x, b.y, b.z);
     add(g, new T.CylinderGeometry(1, 1, .013, 24, 1, true).scale(b.rx + .0025, 1, b.rz + .0025), '#3a2016', .8); const f = new T.Group(); f.position.x = b.rx + .003; f.rotation.z = -PI / 2; g.add(f);
     add(f, new T.CylinderGeometry(R, R * 1.06, .008, 24), '#f3c25c', .3, .7); add(f, new T.CylinderGeometry(R * .8, R * .8, .003, 24), '#fdf6e3').position.y = .004; for (const [l, a] of [[.68, .6], [.5, 2.7]]) { const e = add(f, new T.BoxGeometry(R * .15, .002, R * l).translate(0, 0, R * l / 2), '#170711'); e.position.y = .006; e.rotation.y = a; } return g;
@@ -55,12 +55,15 @@
     dress() { const r = this.rec; if (!r.geo || this.gone) return; this.mesh.geometry = r.geo; this.mesh.visible = true; this.mat.map = r.tex; this.mat.needsUpdate = true; this.edge(); }
     build(Q) { // skeletas pagal veikėjo sąnarius; rankos modelyje atitrauktos 38°, čia perskaičiuojamos į nuleistas
       const j = {}; for (const k in Q) j[k] = Array.isArray(Q[k]) ? V(...Q[k]) : Q[k]; const l1 = this.l1 = j.sh.distanceTo(j.el), l2 = this.l2 = j.el.distanceTo(j.wr), el = V(j.sh.x, j.sh.y - l1, j.sh.z), wr = V(j.sh.x, el.y - l2, j.sh.z), dn = q => { const d = q.clone().sub(j.wr), c = Math.cos(AP), s = Math.sin(AP); return V(wr.x + d.x * c + d.y * s, wr.y - d.x * s + d.y * c, wr.z + d.z); };
-      const fat = Math.max(0, this.L.b - 1), w = j.w || j.sh.x + .035 + fat * .16; this.J = { hipY: j.th.y + .02, w, my: j.my, sh: j.sh }; const old = this.mesh;
+      const fat = Math.max(0, this.L.b - 1), w = j.w || j.sh.x + .035 + fat * .16; this.J = { hipY: j.th.y + .02, w, my: j.my, sh: j.sh, mz: (j.eye ? j.eye.z : .1) + .022 }; const old = this.mesh;
       const bone = (p, par) => { const o = new T.Bone(); o.position.copy(par ? p.clone().sub(par.rp) : p); if (par) par.add(o); o.rp = p; return o; };
       const hips = bone(V(0, j.th.y + .02, 0)), ch = bone(V(0, 1.12, 0), hips), hd = bone(j.head, ch), bs = [hips, ch, hd], fg = [];
       for (const s of [1, -1]) { const M = v => V(v.x * s, v.y, v.z), u = bone(M(j.sh), ch), l = bone(M(el), u), h = bone(M(wr), l), g = bone(M(dn(j.g1)), h), g2 = bone(M(dn(j.g2)), g), t = bone(M(dn(j.tb)), h); u.rotation.z = s * AP; bs.push(u, l, h); fg.push(g, g2, t); }
       for (const s of [1, -1]) { const M = v => V(v.x * s, v.y, v.z), u = bone(M(j.th), hips), l = bone(M(j.kn), u), h = bone(M(j.an), l); bs.push(u, l, h); }
-      bs.push(...fg); this.b = bs; const m = this.mesh = new T.SkinnedMesh(EMPTY, this.mat); m.add(hips); m.bind(new T.Skeleton(bs)); m.visible = false; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.scale.setScalar(this.L.H); hd.scale.setScalar(1.06);
+      bs.push(...fg);
+      // tarpiniai sąnariai: pasisuka per pusę tiek, kiek pats sąnarys, todėl alkūnė, petys ir kelis linksta lanku, o ne lūžta
+      const half = (o, par, sw) => { const h = bone(o.rp, par), r0 = o.quaternion.clone().invert(), q = new T.Quaternion(); h.updateMatrixWorld = function (f) { q.copy(o.quaternion).multiply(r0); this.quaternion.identity().slerp(q, .5); const c = 2 * Math.abs(this.quaternion.w) ** 2 - 1; this.scale.setScalar(1 + sw * (1 - c)); T.Bone.prototype.updateMatrixWorld.call(this, f); }; bs.push(h); };
+      half(bs[4], bs[3], .16); half(bs[7], bs[6], .16); half(bs[3], ch, .04); half(bs[6], ch, .04); half(bs[10], bs[9], .1); half(bs[13], bs[12], .1); bs.push(bone(V(0, 1.05, -.11), ch)); this.b = bs; const m = this.mesh = new T.SkinnedMesh(EMPTY, this.mat); m.add(hips); m.bind(new T.Skeleton(bs)); m.visible = false; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.scale.setScalar(this.L.H); hd.scale.setScalar(1.06);
       if (old) { m.position.copy(old.position); m.rotation.copy(old.rotation); this.root.remove(old); old.skeleton.dispose(); this.props = {}; } this.root.add(m); if (this.hat) hd.add(this.hat); this.R = V(-w, .86, .03); this.Lh = V(w, .86, .03);
     }
     prop(k, mk, bone) { let p = this.props[k]; if (!p) { p = this.props[k] = mk(); (bone < 0 ? this.root : this.b[bone]).add(p); } return p; }
@@ -68,10 +71,20 @@
       const o = s > 0 ? 3 : 6, sh = this.b[o].rp, l1 = this.l1, l2 = this.l2;
       v1.copy(tgt).sub(sh); let d = v1.length(); const mx = l1 + l2 - .004; if (d > mx) { v1.multiplyScalar(mx / d); d = mx; } d = Math.max(d, .12);
       v2.copy(v1).normalize(); const c = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), a = Math.acos(G.clamp(c, -1, 1));
-      { const u = G.clamp((tgt.y - sh.y + .02) / .1, 0, 1) * G.clamp((.24 - tgt.z) / .08, 0, 1); v3.set(s * (.55 + .2 * u), -.75 + .15 * u, -.45 + 1.15 * u); } if (s > 0 && this.pk) v3.lerp(v5.set(1, -.3, .2), this.pk); /* ranka prie galvos: alkūnė eina į priekį ir šoną, ne už nugaros */ v3.addScaledVector(v2, -v3.dot(v2)).normalize();
+      { const u = G.clamp((tgt.y - sh.y + .02) / .1, 0, 1) * G.clamp((.24 - tgt.z) / .08, 0, 1); v3.set(s * (.55 + .2 * u), -.75 + .15 * u, -.45 + 1.15 * u); } if (this.ec) v3.lerp(v5.set(s * .62, -.7, .5), s === this.eq ? this.ec : 0); if (s > 0 && this.pk) v3.lerp(v5.set(1, -.3, .2), this.pk); /* ranka prie galvos: alkūnė eina į priekį ir šoną, ne už nugaros */ v3.addScaledVector(v2, -v3.dot(v2)).normalize();
       v4.copy(v2).multiplyScalar(Math.cos(a)).addScaledVector(v3, Math.sin(a)); q1.setFromUnitVectors(DOWN, v4);
       this.b[o].quaternion.copy(q1); v3.copy(v4).multiplyScalar(l1); v1.sub(v3).normalize(); q2.setFromUnitVectors(DOWN, v1);
       this.b[o + 1].quaternion.copy(q1).invert().multiply(q2); this.b[o + 2].rotation.set(twist, roll * s * .5, 0); if (roll) this.b[o + 1].quaternion.multiply(q2.setFromAxisAngle(v3.set(0, 1, 0), roll * s * .5));
+    }
+    // Suėmimas. Plaštakos ašys: t – pirštų kryptis, i – kur žiūri delnas, q – nykščio pusė. U – kur turi rodyti nykščio pusė, D – kur pirštai (null – kaip dilbis), W – kiek pritaikyta
+    grasp(s, g, e) {
+      const k = s > 0 ? 'gpL' : 'gpR', c = this[k] || (this[k] = { w: 0, U: V(0, 1, 0), D: V(0, 0, 1) }), o = s > 0 ? 3 : 6; c.w += ((g ? 1 : 0) - c.w) * e; if (c.w < .004) return;
+      q1.copy(this.b[o].quaternion).multiply(this.b[o + 1].quaternion); v2.set(0, -1, 0).applyQuaternion(q1); // dilbio kryptis
+      if (g) { const f = c.w < .15 ? 1 : e; c.U.lerp(v3.set(...g.U).normalize(), f); c.D.lerp(g.D ? v3.set(...g.D).normalize() : v3.copy(v2), f); }
+      const U = v3.copy(c.U).normalize(), Y = v5.copy(c.D).addScaledVector(U, -c.D.dot(U)).normalize().negate(), X = v2.crossVectors(Y, U); q2.setFromRotationMatrix(gm.makeBasis(X, Y, U)); this.b[o + 2].quaternion.slerp(q1.invert().multiply(q2), c.w);
+    }
+    lips(o) { // burnos taškas krūtinės atžvilgiu, įskaičiavus galvos posvyrį
+      const h = this.b[2]; return o.set(0, this.J.my - h.rp.y, this.J.mz - h.rp.z).multiplyScalar(1.06).applyEuler(ge.set(this.headX, this.headY, 0)).add(h.rp);
     }
     pose(dt, s) { // s: act, an, hold, drink, dist, gaze (kampas), t
       if (s.act !== this.act || s.an !== this.an) { this.act = s.act; this.an = s.an; this.at = 0; this.wk = 0; this.pg = s.pg || 0; this.pt = 1; this.pv = 0; this.wo = null; this.mw = 0; }
@@ -80,21 +93,25 @@
       this.rk = s.drink ? G.clamp((this.rk || 0) + (s.rh ? dt : -dt) / .45, 0, 1) : 0; const rb = s.drink && this.rk >= .5 ? s.drink : 0; // rb – taurė dešinėje rankoje
       const t = this.at, a = this.act, lb = rb ? 0 : s.drink, J = this.J, T0 = s.t + this.seed, w = J.w, br = Math.sin(T0 * 1.7) * .006, fat = this.L.b;
       this.sp += ((s.dist > .0005 ? 1 : 0) - this.sp) * (1 - Math.exp(-dt * 8)); const sp = this.sp; this.ph += s.dist * 2 * PI / 1.3; const sn = Math.sin(this.ph);
+      let gl = null, gr = null; const palm = q => ({ U: [q, 0, 0], D: [q * -.12, 0, 1] }), rd = [0, .58, .81]; // delnas aukštyn; knygos nuožulnumas
       let R = [-w, .86, .03], L = [w, .86, .03], hx = 0, hy = G.clamp(s.gaze || 0, -.9, .9), ln = 0, lz = Math.sin(T0 * .45) * .012, tw = 0, twL = 0, rlL = 0, pk = 0, fd = .11 * (fat - 1) + .02;
       const bump = (t0, d) => t < t0 || t > t0 + d ? 0 : Math.sin((t - t0) / d * PI);
       R[2] += sn * .17 * sp; L[2] -= sn * .17 * sp; R[1] += Math.abs(sn) * .02 * sp; L[1] += Math.abs(sn) * .02 * sp;
-      if (this.L === G.WAITER) { L = [.24, 1.2, .3]; }
-      if (lb) L = [w - .04, 1.13 + br, .24 + fd]; if (rb) R = [.04 - w, 1.13 + br, .24 + fd];
-      if (s.hold >= 20) R = [-.1, 1.22 + br, .3 + fd], hx = .22;
-      else if (s.hold) { R = [-.1, 1.16 + br, .27 + fd]; if (!lb && !sp) L = [.1, 1.16 + br, .27 + fd]; hx = sp > .5 ? 0 : .34; if (sp > .5) R = [-w, 1.05, .16 + fd]; }
+      if (this.L === G.WAITER) { L = [.24, 1.19, .33]; if (a !== A.DEAD) gl = palm(1); }
+      if (lb) L = [w - .04, 1.13 + br, .24 + fd]; if (rb) R = [.04 - w, 1.13 + br, .24 + fd]; if (lb) { gl = { U: [0, 1, 0] }; if (s.hold) L[0] += .035; } if (rb) gr = { U: [0, 1, 0] };
+      if (s.hold >= 20) R = [-.12, 1.16 + br, .27 + fd], gr = palm(-1), hx = .22;
+      else if (s.hold) { R = [lb ? -.1 : -.035, 1.09 + br, .27 + fd]; gr = { U: [-1, 0, 0], D: rd }; if (!lb && sp < .5) { L = [.16, 1.10 + br, .245 + fd]; gl = { U: [.45, .5, .75], D: [-.75, .15, .55] }; } hx = sp > .5 ? 0 : .34; if (sp > .5) R = [-.1, 1.04, .22 + fd]; }
       if (s.work) this.mw = 1;
       if (a === A.TALK) { const g = Math.sin(T0 * 3.1) * .5 + Math.sin(T0 * 5.3) * .3, on = Math.sin(T0 * .9) > -.3 ? 1 : 0; if (!s.hold && !rb && on) R = [-w - .03 + g * .04, 1.13 + g * .07, .25 + fd + Math.sin(T0 * 2.3) * .05]; if (!lb && on && Math.sin(T0 * .6) > .2) L = [w + .02 - g * .04, 1.1 - g * .05, .24 + fd]; hx = Math.sin(T0 * 4.6) * .05; lz += Math.sin(T0 * 2.2) * .02; }
       if (a === A.LAUGH) { const k = bump(0, 1.6); hx = -.25 * k; ln = Math.sin(t * 17) * .025 * k - .05 * k; if (!s.hold && !rb) R = [-.05, mix(.95, 1.16, k), .2 + fd]; }
-      if (a === A.SIP) { const k = sst(0, .45, t) * sst(1.6, 1.15, t); L = [mix(w - .04, .045, k), mix(1.13, 1.47, k), mix(.24 + fd, this.J.sh.x > .19 ? .212 : .185, k)]; hx = -.16 * k; twL = .5 * k; }
+      if (a === A.SIP) { // taurės kraštas atsiremia į lūpas, o taurė palinksta nuo to krašto; kokteilis geriamas pro šiaudelį
+        const g = G.mk.grip[s.dk || 0][this.L.f ? 1 : 0], k = sst(0, .45, t) * sst(1.6, 1.15, t), ST = s.dk === 4, th = (ST ? .3 : s.dk === 3 ? .6 : g.r > .05 ? .45 : .9) * sst(.25, .6, t) * sst(1.4, 1.1, t), U = v3.set(0, Math.cos(th), -Math.sin(th)), N = v4.set(0, -Math.sin(th), -Math.cos(th)), B = s.dk === 3 || s.dk === 4, dd = B ? [0, -.15, .95] : [-.24, .7, .5], D = v5.set(...dd); D.addScaledVector(U, -D.dot(U)).normalize(); const I = v2.crossVectors(D, U), P = this.lips(v1); P.z -= ST ? -.004 : B ? .012 : .003; P.y -= ST ? .018 : .034; P.addScaledVector(U, -g.o[2] - (ST ? .279 : g.top)).addScaledVector(N, ST ? 0 : -g.r).addScaledVector(D, -g.o[0]).addScaledVector(I, -g.o[1]);
+        L = [mix(w - .04, P.x, k), mix(1.13, P.y, k), mix(.24 + fd, P.z, k) + .07 * Math.sin(k * PI)]; gl = { U: [0, U.y, U.z], D: [dd[0] * k, dd[1] * k, 1 - (1 - dd[2]) * k] }; hx = -.2 * k;
+      }
       const wt = t - (s.drink ? .5 : 0); if (a === A.WATCH) { const k = sst(0, .35, wt) * sst(1.65, 1.3, wt); if (!lb) L = [mix(w, .05, k), mix(.9, 1.22, k), mix(.03, .27 + fd, k)]; rlL = -2 * k; hy = .1 * k; hx = .42 * k; } // delnas žemyn: laikrodis ant viršutinės riešo pusės; taurė prieš tai perimama į dešinę
       if (a === A.REACH) { const k = bump(0, .85); R = [-.12, mix(1.16, 1.04, k), mix(.3, .52, k)]; ln = .16 * k; hx = .25; }
-      if (a === A.LOUPE) { const k = sst(0, .4, t / (s.k || 1)) * sst(2.5, 2.1, t / (s.k || 1)), m = t * 3; R = [mix(-.1, -.09, k), mix(1.22, 1.13, k), mix(.3, .38, k) + fd]; if (!lb) L = [mix(w, .1, k) + Math.sin(m) * .012 * k, mix(.9, 1.33, k), mix(.1, .33, k) + fd]; hx = .3 * k; ln = .03 * k; }
-      if (a === A.INSPECT) { const k = bump(0, 1.5); R = [-.07, mix(1.22, 1.33, k), .31 + fd]; hx = .24; }
+      if (a === A.LOUPE) { const k = sst(0, .4, t / (s.k || 1)) * sst(2.5, 2.1, t / (s.k || 1)), m = t * 3; R = [mix(-.12, -.09, k), mix(1.16, 1.1, k), mix(.27, .33, k) + fd]; if (!lb) { L = [mix(w, .03, k) + Math.sin(m) * .012 * k, mix(.9, 1.17, k), mix(.1, .2, k) + fd]; gl = { U: [-.45, .8, .1], D: [-.45, .1, 1] }; } hx = .3 * k; ln = .03 * k; }
+      if (a === A.INSPECT) { const k = bump(0, 1.5); R = [-.09, mix(1.16, 1.27, k), .28 + fd]; hx = .24; }
       if (a === A.ORDER) { const k = bump(0, 1.3); R = [-w, mix(.95, 1.5, k), .3]; hx = -.05; }
       if (a === A.TRAY) { const k = bump(0, .9); L = [.05, mix(1.05, 1.2, k), mix(.3, .52, k)]; ln = .08 * k; }
       if (a === A.REFUSE) { const k = bump(0, .9); if (!s.hold) R = [-w, mix(.95, 1.25, k), .36]; hy = Math.sin(t * 13) * .28 * k; }
@@ -153,9 +170,9 @@
       }
       if (a === A.GIVE) { const k = sst(0, .45, t) * sst(1.15, .7, t); L = [mix(L[0], .06, k), mix(L[1], 1.2, k), mix(L[2], .5, k)]; ln = .06 * k; }
       if (a === A.CALL && s.sp) { // telefonas nuo baro prie ausies ir atgal
-        const f = near(0, 1.24, .24), q = f[0], b0 = base(q), e = [q * .185, 1.48 * J.sh.y / 1.42, .065]; set(q, way([[0, b0], [.4, f[1]], [.5, f[1]], [.95, e], [1.8, e], [2.25, f[1]], [2.35, f[1]], [2.6, b0]])); ln = .06 * (bump(.1, .8) + bump(1.95, 2.55)); const c = sst(.6, .95, tk) * sst(2.1, 1.8, tk); lz -= q * .03 * c; hx = -.02; if (s.work) hx += Math.sin(T0 * 6) * .03 * c; if (tk > .45 && tk < 2.3) item = ['phone', q]; ph = c;
+        const f = near(0, 1.24, .24), q = f[0], b0 = base(q), e = [q * .197, 1.565 * J.sh.y / 1.42, .035]; set(q, way([[0, b0], [.4, f[1]], [.5, f[1]], [.95, e], [1.8, e], [2.25, f[1]], [2.35, f[1]], [2.6, b0]])); ln = .06 * (bump(.1, .8) + bump(1.95, 2.55)); const c = sst(.6, .95, tk) * sst(2.1, 1.8, tk); lz -= q * .03 * c; hx = -.02; if (s.work) hx += Math.sin(T0 * 6) * .03 * c; if (tk > .45 && tk < 2.3) item = ['phone', q]; ph = c;
       }
-      if (a === A.POISON) { const g = [.13, 1.31, .29 + fd], r0 = R; R = way([[0, r0], [.32, pocket(-1)], [.6, g], [1.1, g], [1.45, pocket(-1)], [1.8, r0]]); if (tk > .55 && tk < 1.15) R[1] += Math.abs(Math.sin(tk * 9)) * -.02; hx = .26; if (tk > .34 && tk < 1.43) item = ['vial', -1]; } // buteliukas virš savo taurės
+      if (a === A.POISON) { const g = [.13, 1.37, .30 + fd], r0 = R; R = way([[0, r0], [.32, pocket(-1)], [.6, g], [1.1, g], [1.45, pocket(-1)], [1.8, r0]]); if (tk > .55 && tk < 1.15) R[1] += Math.abs(Math.sin(tk * 9)) * -.02; hx = .26; if (tk > .34 && tk < 1.43) item = ['vial', -1]; } // buteliukas virš savo taurės
       if (a === A.PAT) { const k = bump(0, 1.1); R = [-w, mix(.95, 1.36, k), mix(.1, .5, k)]; ln = .04 * k; }
       if (a === A.PRINT) { const g = [.02, 1.27, .33 + fd], b0 = L, r2 = Math.sin(tk * 16) * .02; L = way([[0, b0], [.35, pocket(1)], [.75, g], [1.4, g], [1.9, pocket(1)], [2.3, b0]]); if (tk > .75 && tk < 1.4) { L[0] += r2 * 1.5; L[1] += r2; } hx = .3; if (tk > .38 && tk < 1.88) item = ['brush', 1]; }
       if (a === A.SWAP) { const b0 = L, r0 = R; L = way([[0, b0], [.4, coat(1)], [.55, coat(1)], [.95, [.17, 1.18, .34 + fd]], [1.5, [.17, 1.18, .34 + fd]], [1.85, [.03, 1.18, .34 + fd]], [2.2, b0]]); R = way([[0, r0], [.95, r0], [1.35, coat(-1)], [1.5, coat(-1)], [1.85, r0]]); hx = .3; mark = tk > 1.38 ? 1 : 0; if (tk > .48 && tk < 1.9) item = ['st' + (20 + (s.par || 0)), 1]; }
@@ -174,34 +191,39 @@
       if (a === A.PANIC) { const j = Math.sin(T0 * 15) * .02; R = [-.13 + j, 1.62, .06]; L = [.13 + j, 1.62, .06]; ln = .35; hx = .25; }
       // finalas: pistoletas iš švarko užančio, abi rankos ištiestos į snaiperį, po šūvio atatranka
       let gp = null; if (a === A.GUN && s.gun) {
-        const F = G.FIN, q = s.gun.T, E = this.mesh.worldToLocal(v4.copy(s.gun.e)), S = this.b[6].rp, y = J.sh.y - .06, dx = E.x, dy = E.y - y, dz = Math.max(.5, E.z), n = Math.hypot(dx, dy, dz), kd = sst(F.turn + .1, F.draw + .25, q), ka = sst(F.aim - .1, F.aim + .35, q), rc = q > F.shot ? Math.exp(-(q - F.shot) * 8) : 0, r0 = R, l0 = L, tr = Math.sin(T0 * 2.1) * .004, g = [-.03 + dx / n * .5, y + dy / n * .5 + .075 * rc + tr, dz / n * .5 - .07 * rc];
-        R = r0.map((v, i) => mix(mix(v, coat(-1)[i], kd), g[i], ka)); L = l0.map((v, i) => mix(v, [g[0] + .05, g[1] - .035, g[2] - .045][i], ka)); hx = -Math.atan2(dy, dz) * .8 * ka; hy = 0; lz = 0; ln = .03 * ka - .05 * rc; if (q > F.aim + .12) item = ['gun', -1]; gp = [mix(1.1, -Math.atan2(dy, dz), ka) - .5 * rc, Math.atan2(dx, dz) * ka];
+        const F = G.FIN, q = s.gun.T, E = this.mesh.worldToLocal(v4.copy(s.gun.e)), S = this.b[6].rp, y = J.sh.y - .06, dx = E.x, dy = E.y - y, dz = Math.max(.5, E.z), n = Math.hypot(dx, dy, dz), kd = sst(F.turn + .1, F.draw + .25, q), ka = sst(F.aim - .1, F.aim + .35, q), rc = q > F.shot ? Math.exp(-(q - F.shot) * 8) : 0, r0 = R, tr = Math.sin(T0 * 2.1) * .004, g = [-.03 + dx / n * .5, y + dy / n * .5 + .075 * rc + tr, dz / n * .5 - .07 * rc];
+        R = r0.map((v, i) => mix(mix(v, coat(-1)[i], kd), g[i], ka)); hx = -Math.atan2(dy, dz) * .8 * ka; hy = 0; lz = 0; ln = .03 * ka - .05 * rc; if (q > F.aim + .12) item = ['gun', -1]; gp = [mix(1.1, -Math.atan2(dy, dz), ka) - .5 * rc, Math.atan2(dx, dz) * ka];
       }
       const crouch = a === A.PANIC ? this.L.dress ? .06 : .17 : 0; this.alarm(dt); this.fall = a === A.DEAD ? Math.min(1, this.fall + dt * 1.9) : Math.max(0, this.fall - dt * 1.4);
       if (a === A.DEAD) { R = [-.42, 1.2, .1]; L = [.4, 1.3, .1]; hx = -.2; hy = .4; }
       const e = 1 - Math.exp(-dt * 10), e2 = 1 - Math.exp(-dt * 6);
       this.R.lerp(v1.set(...R), e); this.Lh.lerp(v1.set(...L), e); this.headX += (hx - this.headX) * e2; this.headY += (hy - this.headY) * e2 * .7; this.lean += (ln - this.lean) * e2; this.leanZ += (lz - this.leanZ) * e2; this.hipd += (crouch - this.hipd) * e2; this.tL = (this.tL || 0) + (twL - (this.tL || 0)) * e;
       const b = this.b; b[1].rotation.set(this.lean + .02 * sp, sn * .07 * sp + this.headY * .25, this.leanZ); b[2].rotation.set(this.headX + br, this.headY, 0);
-      this.pk = (this.pk || 0) + (pk - (this.pk || 0)) * e; this.arm(1, this.Lh, this.tL, this.L === G.WAITER && a !== A.DEAD ? PI / 2 : this.rL = (this.rL || 0) + (rlL - (this.rL || 0)) * e); this.arm(-1, this.R);
+      if (ph) this.eq = item[1]; this.ec = (this.ec || 0) + ((ph || 0) - (this.ec || 0)) * e; if (this.ec < .001) this.ec = 0; this.pk = (this.pk || 0) + (pk - (this.pk || 0)) * e; this.arm(1, this.Lh, this.tL, this.rL = (this.rL || 0) + (rlL - (this.rL || 0)) * e); this.arm(-1, this.R);
+      if (a === A.DEAD) gl = gr = null; if (item) { const g = how(item[0]), q = item[1], n = item[0] === 'gun' && gp; if (ph > .4) { const h = { U: [0, .80, -.60], D: [0, .60, .80] }; if (q > 0) gl = h; else gr = h; } else if (n) gr = { U: [0, Math.cos(gp[0]), Math.sin(gp[0])], D: [Math.sin(gp[1]) * Math.cos(gp[0]), -Math.sin(gp[0]), Math.cos(gp[1]) * Math.cos(gp[0])] }; else if (g.U && (q > 0 ? this.Lh : this.R).y > 1.06) { const h = { U: [g.U[0] * q, g.U[1], g.U[2]], D: g.D && [g.D[0] * q, g.D[1], g.D[2]] }; if (q > 0) gl = h; else gr = h; } }
+      this.grasp(1, gl, e); this.grasp(-1, gr, e);
+      b[27].rotation.x = this.L.cape || this.L.tails ? (.50 + .05 * Math.cos(this.ph * 2)) * sp : 0; // apsiaustas einant plazda už kojų
       const sk = this.L.dress === 'gown' ? .62 : 1, bend = Math.asin(Math.min(1, this.hipd / .8)) * 2.2;
-      for (const [k, i] of [[1, 9], [-1, 12]]) { const q = sn * k; b[i].rotation.set(-q * .46 * sp * sk - bend, 0, k * -.012); b[i + 1].rotation.x = (Math.max(0, Math.cos(this.ph) * k) * .75 + .06) * sp * sk + bend * 1.9; b[i + 2].rotation.x = (q * .22) * sp - bend * .9; }
+      for (const [k, i] of [[1, 9], [-1, 12]]) { const q = sn * k; b[i].rotation.set(-q * .46 * sp * sk - bend, 0, k * -.012); b[i + 1].rotation.x = (Math.max(0, Math.cos(this.ph) * k) * .75 + .06) * sp * sk + bend * 1.9; b[i + 2].rotation.x = (q * .22 - .6 * Math.max(0, Math.cos(this.ph) * k) * G.clamp((q + .3) / .7, 0, 1)) * sp - bend * .9; }
       b[0].position.y = J.hipY - this.hipd + Math.abs(Math.cos(this.ph)) * .018 * sp - .01 * sp; b[0].rotation.set(0, 0, sn * .02 * sp);
       const fl = this.fall, ff = fl * fl; this.mesh.rotation.x = -ff * PI / 2 * .97; this.mesh.position.set(sx, ff * .13, sz); this.mesh.rotation.y = sy;
       // pirštai: laisvi arba apgniaužę daiktą
-      const cL = a === A.DEAD ? .1 : lb || a === A.LOUPE || item && item[1] > 0 ? .95 : this.L === G.WAITER ? -.12 : .12, cR = a === A.DEAD ? .1 : rb ? .95 : s.hold || item && item[1] < 0 ? .8 : a === A.TALK || a === A.PAT || a === A.ORDER ? 0 : .12; this.gL += (cL - this.gL) * e; this.gR += (cR - this.gR) * e;
-      for (const [q, i, s1] of [[this.gL, 15, 1], [this.gR, 18, -1]]) { b[i].rotation.z = -s1 * q * .75; b[i + 1].rotation.z = -s1 * q * 1.15; b[i + 2].rotation.set(0, 0, -s1 * q * .45); }
+      // [krumpliai, galiukai, nykštys, nykščio pasukimas, nykščio artėjimas prie pirštų] – kiek sulenkta
+      const FL = [.09, .14, .05, 0, 0], PALM = [-.06, .1, -.22], FIST = [.72, 1.1, .75], bk = [-.24, -.16, -.3], gpf = G.mk.grip[s.dk || 0][this.L.f ? 1 : 0].f, gg = a === A.SIP && (s.dk === 3 || s.dk === 4) ? [gpf[0], gpf[1], -.1, .6, .6] : gpf, ih = q => item && item[1] === q && ((held(item[0], this.L) || 0).slice ? held(item[0], this.L).slice(3) : how(item[0]).f || FIST), fL = a === A.DEAD ? FL : (a === A.WATCH || a === A.RADIO) && !lb ? [1.0, 1.35, .8] : ih(1) || (lb ? gg : a === A.LOUPE ? held('lupa', this.L).slice(3) : this.L === G.WAITER ? PALM : s.hold && s.hold < 20 && gl ? [-.24, -.16, .40] : FL), fR = a === A.DEAD ? FL : ih(-1) || (rb ? gg : s.hold ? s.hold >= 20 ? PALM : bk : a === A.TALK || a === A.PAT || a === A.ORDER ? [0, 0, 0] : FL);
+      this.fL = (this.fL || FL).map((v, i) => v + ((fL[i] || 0) - v) * e); this.fR = (this.fR || FL).map((v, i) => v + ((fR[i] || 0) - v) * e);
+      for (const [f, i, s1] of [[this.fL, 15, 1], [this.fR, 18, -1]]) { b[i].rotation.z = -s1 * f[0]; b[i + 1].rotation.z = -s1 * f[1]; b[i + 2].rotation.set(f[3], s1 * f[4], -s1 * f[2]); }
       // daiktai rankose
       for (const k in this.props) this.props[k].visible = false;
       if ((a === A.WATCH || a === A.RADIO) && wt > .08 && wt < (a === A.RADIO ? 2 : 1.65)) this.prop('wr', () => wristWatch(this), 5).visible = true;
-      if (s.drink && a !== A.DEAD) { const gb = rb ? 6 : 3, g = this.prop('glass' + (s.dk || 0) + (rb ? 'R' : ''), () => { const o = G.mk.hand(s.dk || 0); if (rb) o.position.x *= -1; return o; }, gb + 2), { w: c, y0, cone } = g.userData; g.visible = true; c.visible = s.drink < 4; const f = Math.max(.25, (4 - s.drink) / 3); c.scale.set(cone ? f : 1, f, cone ? f : 1); c.position.y = y0 * (1 - f); this.tip = (this.tip || 0) + ((a === A.SIP && t > .3 && t < 1.25 ? -.95 : 0) - (this.tip || 0)) * e; g.quaternion.copy(b[gb].quaternion).multiply(b[gb + 1].quaternion).multiply(b[gb + 2].quaternion).invert().multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), this.tip)); }
-      if (item) { const [n, q] = item, i = q > 0 ? 5 : 8, g = this.prop(n + (q > 0 ? 'L' : 'R'), () => { const o = new T.Group(), m = n.startsWith('st') ? G.mk.statue(n.slice(2) - 20) : n.startsWith('idol') ? G.mk.idol(+n[4]) : G.mk[n](); if (n.startsWith('st')) { m.scale.setScalar(.8); m.position.set(0, -.07, .05); } else { o.position.set(-.034 * q, -.115, .02); if (n === 'sheet' || n === 'docs') o.rotation.y = -q * (n === 'docs' ? .2 : .7); } o.add(m); return o; }, i); g.visible = true; g.quaternion.copy(b[i - 2].quaternion).multiply(b[i - 1].quaternion).multiply(b[i].quaternion).invert(); if (gp) { g.quaternion.multiply(q1.setFromEuler(new T.Euler(gp[0], gp[1], 0, 'YXZ'))); this.gun = g; } if (ph) g.quaternion.multiply(q1.setFromEuler(new T.Euler(-.3 * ph, -q * 1.5 * ph, 0))); } // garsiakalbis prie ausies, mikrofonas prie burnos
+      if (s.drink && a !== A.DEAD) { const gb = rb ? 6 : 3, g = this.prop('glass' + (s.dk || 0) + (rb ? 'R' : ''), () => G.mk.hand(s.dk || 0, rb ? -1 : 1, this.L.f ? 1 : 0), gb + 2), { w: c, y0, cone } = g.userData; g.visible = true; c.visible = s.drink < 4; const f = Math.max(.25, (4 - s.drink) / 3); c.scale.set(cone ? f : 1, f, cone ? f : 1); c.position.y = y0 * (1 - f); const e = c.matrixWorld.elements; const lv = q => Math.max(-1, Math.min(1, -e[q] / (e[5] || 1))); c.geometry.userData.tilt(lv(1), lv(9)); }
+      if (item) { const [n, q] = item, i = q > 0 ? 5 : 8, hh = held(n, this.L), H = { ...how(n) }, g = this.prop(n + (q > 0 ? 'L' : 'R'), () => { if (H.o) H.o = put(H.o, hh); const o = new T.Group(), m = n.startsWith('st') ? G.mk.statue(n.slice(2) - 20) : n.startsWith('idol') ? G.mk.idol(+n[4]) : G.mk[n](); if (n.startsWith('st')) return onPalm(m, q, .8); if (n.startsWith('idol')) m.scale.setScalar(.68); if (!H.abs) return inHand(m, q, [H.o[0] - (H.s || 0) * q, H.o[1], H.o[2]], H.r); o.position.set(-H.o[1] * q, -H.o[0], H.o[2]); o.add(m); return o; }, i); g.visible = true; if (H.abs) g.quaternion.copy(b[i - 2].quaternion).multiply(b[i - 1].quaternion).multiply(b[i].quaternion).invert(); if (gp) { g.quaternion.multiply(q1.setFromEuler(new T.Euler(gp[0], gp[1], 0, 'YXZ'))); this.gun = g; } if (ph) g.quaternion.multiply(q1.setFromEuler(new T.Euler(-.56 * ph, -q * 1.9 * ph, 0))); } // garsiakalbis prie ausies, mikrofonas prie burnos
       if (s.bug) { const g = this.prop('blakė' + s.bug, () => { const o = G.mk.bug(); o.position.set(s.bug * .112, .2, -.104); o.rotation.set(-PI / 2, 0, 0); o.scale.set(1.2, 1.6, 1.2); return o; }, 1); g.visible = true; } // lieka ant nugaros
       if (a === A.POCKET && t < .46) { const g = this.prop('film', G.mk.film, 5); g.visible = true; g.quaternion.copy(b[3].quaternion).multiply(b[4].quaternion).multiply(b[5].quaternion).invert(); }
       const hd = a === A.SWAP && mark ? tk > 1.9 ? 20 + (s.par || 0) : 0 : s.hold;
-      if (hd >= 20) { const g = this.prop('st' + hd, () => { const o = G.mk.statue(hd - 20); o.scale.setScalar(.8); o.position.set(0, -.07, .05); return o; }, 8); g.visible = true; g.quaternion.copy(b[6].quaternion).multiply(b[7].quaternion).invert(); }
-      else if (s.hold && s.hold < 20) { const g = this.prop('bk' + s.hold, () => G.mk.book(G.SHELF_COLORS[(s.hold - 1) % 3]), 8), { leaf, film, hole } = g.userData; g.visible = true; g.quaternion.copy(b[6].quaternion).multiply(b[7].quaternion).invert(); leaf.visible = page >= 0; leaf.rotation.z = mix(.2, PI - .2, Math.max(0, page)); film.visible = reel === 1; hole.visible = cutp; if (reel === 2) { const f = this.prop('film', G.mk.film, 5); f.visible = true; f.quaternion.copy(b[3].quaternion).multiply(b[4].quaternion).multiply(b[5].quaternion).invert(); } }
-      if (this.L === G.WAITER) { const g = this.prop('tray', G.mk.tray, 5); g.visible = a !== A.DEAD; g.quaternion.copy(b[3].quaternion).multiply(b[4].quaternion).multiply(b[5].quaternion).invert(); g.userData.list.visible = !!s.list; }
-      if (a === A.LOUPE) { const g = this.prop('lupa', G.mk.loupe, 5); g.visible = true; g.quaternion.copy(b[3].quaternion).multiply(b[4].quaternion).multiply(b[5].quaternion).invert(); }
+      if (hd >= 20) { const g = this.prop('st' + hd, () => { const o = G.mk.statue(hd - 20); return onPalm(o, -1, .8); }, 8); g.visible = true; }
+      else if (s.hold && s.hold < 20) { const g = this.prop('bk' + s.hold, () => G.mk.book(G.SHELF_COLORS[(s.hold - 1) % 3]), 8), { leaf, film, hole } = g.userData; g.visible = true; leaf.visible = page >= 0; leaf.rotation.z = mix(.2, PI - .2, Math.max(0, page)); film.visible = reel === 1; hole.visible = cutp; if (reel === 2) { const f = this.prop('film', G.mk.film, 5); f.visible = true; f.quaternion.copy(b[3].quaternion).multiply(b[4].quaternion).multiply(b[5].quaternion).invert(); } }
+      if (this.L === G.WAITER) { const g = this.prop('tray', G.mk.tray, 5); g.visible = a !== A.DEAD; g.userData.list.visible = !!s.list; }
+      if (a === A.LOUPE) { const g = this.prop('lupa', () => G.mk.loupe(this.L), 5); g.visible = true; }
     }
     alarm(dt) { // svečias tapo šnipu (laisvas režimas): kelis kartus lėtai sumirksi raudonai
       if (!(this.al > 0)) return; this.al -= dt; const on = this.al > 0, k = on ? .5 - .5 * Math.cos(this.al * 13) : 0; this.edge(); if (this.eg) this.eg.visible = !on || k > .3; if (on) this.mat.emissive.setRGB(.75 * k, .02 * k, .02 * k); else this.mat.emissive.set(this.tk === 1 ? '#3a2a00' : '#000000');
@@ -233,6 +255,21 @@
   // ---------- smulkūs daiktai ----------
   const std = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .7, ...o });
   const M = { bug: std('#b0262f', { roughness: .5 }), lens: std('#cfeefa', { transparent: true, opacity: .32, roughness: .08, side: T.DoubleSide }), brass: std('#d9ae55', { metalness: .75, roughness: .32 }), bronze: std('#8a5a34', { metalness: .6, roughness: .45 }), marble: std('#efe9dd', { roughness: .35 }), jade: std('#3f9a72', { roughness: .3 }), onyx: std('#26242c', { roughness: .25 }), copper: std('#c96b46', { metalness: .6, roughness: .4 }), glass: std('#dff1f5', { transparent: true, opacity: .38, roughness: .1 }), wine: std('#f0c64e', { emissive: '#a5741b', emissiveIntensity: .35, roughness: .2 }), paper: std('#fffdf5', { emissive: '#77756c', emissiveIntensity: .4 }) };
+  // gėrimo paviršius: du „morph“ taikiniai pakreipia tik viršų, kad palenktoje taurėje skystis liktų gulsčias
+  // gėrimo paviršius lieka gulsčias: kiekvienoje kryptyje randama, kur jis kerta taurės sienelę, ir ten baigiasi
+  const level = (q, Q, P) => {
+    const p = q.attributes.position, n = Q.length, y1 = Q[n - 2][1], W = [...Q.slice(0, -1), ...P.filter(e => e[1] > y1 + .004).map(e => [e[0] - .003, e[1]])];
+    q.userData.tilt = (sx, sz) => {
+      const u = q.userData; if (Math.abs(sx - (u.sx || 0)) + Math.abs(sz - (u.sz || 0)) < .004) return; u.sx = sx; u.sz = sz; const e = W[W.length - 1], yc = Math.max(Q[0][1] + .003, Math.min(y1, e[1] - Math.hypot(sx, sz) * e[0])); // virš krašto gėrimas neiškyla
+      for (let i = 0; i < p.count; i += n) {
+        const a = i / (p.count - n) * PI * 2, dx = Math.sin(a), dz = Math.cos(a), m = sx * dx + sz * dz, h = e => yc + m * e[0] - e[1]; let c = W[W.length - 1];
+        for (let k = 1; k < W.length; k++) if (h(W[k]) < 1e-6) { const A = W[k - 1], B = W[k], f = Math.max(0, h(A) / (h(A) - h(B))); c = [mix(A[0], B[0], f), mix(A[1], B[1], f)]; break; }
+        for (let k = 0; k < n; k++) { const e = k === n - 1 ? [0, yc] : k === n - 2 || Q[k][1] > c[1] ? c : Q[k]; p.setXYZ(i + k, e[0] * dx, e[1], e[0] * dz); }
+      }
+      p.needsUpdate = true;
+    };
+    return q;
+  };
   const DRK = [ // taurės profilis, gėrimo profilis, spalva, gėrimo dugnas
     [[[.001, 0], [.027, .002], [.004, .008], [.004, .055], [.028, .075], [.032, .1], [.026, .138]], [[.001, .058], [.025, .075], [.029, .1], [.001, .101]], '#9a1232', .058],
     [[[.001, 0], [.024, .002], [.004, .008], [.004, .055], [.016, .07], [.019, .16]], [[.001, .058], [.0135, .07], [.016, .143], [.001, .144]], '#f2cb55', .058],
@@ -240,22 +277,65 @@
     [[[.001, .034], [.029, .034], [.033, .1]], [[.001, .04], [.0265, .04], [.029, .074], [.001, .075]], '#c8621a', .04],
     [[[.001, .024], [.024, .024], [.027, .143]], [[.001, .03], [.0215, .03], [.0245, .126], [.001, .127]], '#ff8d1c', .03],
     [[[.001, 0], [.026, .002], [.004, .008], [.004, .072], [.03, .083], [.044, .112]], [[.001, .076], [.028, .085], [.038, .105], [.001, .106]], '#2f8fe6', .076]];
+  // daikto vieta plaštakoje [t, i, q]; inHand – daikto aukštis eina išilgai nykščio pusės (per kumštį), onPalm – daiktas stovi ant ištiesto delno
+  const inHand = (m, q, [t, i, u], r) => { const o = new T.Group(), k = new T.Group(); k.rotation.x = PI / 2; if (r) m.rotation.set(r[0], r[1] * -q, r[2]); k.add(m); o.add(k); o.position.set(-i * q, -t, u); return o; };
+  const onPalm = (m, q, k = 1, [t, i, u] = [.082, .0235, -.008], z = 0) => { const o = new T.Group(), g = new T.Group(); m.scale.setScalar(k); g.add(m); g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0, 0, q), new T.Vector3(-q, 0, 0), new T.Vector3(0, -1, 0))); if (z) m.rotation.y = z; o.add(g); o.position.set(-i * q, -t, u); return o; };
+  // kaip laikomas kiekvienas daiktas: o – vieta plaštakoje, r – pasukimas, f – pirštai, U ir D – kaip pasukama plaštaka (x – į išorę), abs – daiktas visada stačias
+  const FIST = [.72, 1.1, .75], PIN = [.32, .3, .62], FLT = [-.2, -.22, .8], WRAP = [.40, .75, 1.0], PALM = [-.06, .1, -.22], flat = [0, PI / 2, 0], read = { U: [0, 1, 0], D: [-.8, .05, .6] }, HOW = {
+    vial: { o: [.088, .034, -.006], r: [0, 0, 0], f: [.6, 1, .95], U: [-.85, -.5, .1] }, brush: { o: [.088, .025, .012], f: FIST, U: [-.5, .7, .5] }, chalk: { o: [.075, .028, .012], f: FIST, U: [0, .5, .9], D: [-1, 0, .1] }, phone: { o: [.076, .050, .0], f: [.06, 1.3, .25], abs: 1 }, gun: { o: [.082, .030, .036], f: [.72, 1.1, 1.35], abs: 1 },
+    sheet: { o: [.125, .013, -.035], r: flat, f: FLT, ...read }, docs: { o: [.13, .013, -.035], r: flat, f: FLT, ...read }, letter: { o: [.162, .0155, -.02], r: flat, f: FLT, ...read }, card1: { o: [.12, .013, -.02], r: flat, f: FLT, ...read }, money: { o: [.125, .012, -.02], r: flat, f: FLT },
+    idol: { o: [.074, .052, -.035], f: [.36, .72, .8], U: [0, 1, 0] }, amber: { o: [.058, .064, -.012], f: WRAP }, orchid: { o: [.068, .027, .0], f: FIST, U: [0, 1, 0] }, fkey: { o: [.068, .028, .015], f: FIST }, net: { o: [.088, .026, 0], f: FIST, U: [0, .75, -.6] }, topstar: { o: [.085, .035, -.02], r: flat, f: [.5, .7, .8] }, lens1: { o: [.048, .066, -.02], f: WRAP }, winev: { o: [.08, .054, .11], f: WRAP, U: [0, 1, 0] }, packet: { o: [.055, .047, -.03], f: WRAP }, match: { o: [.058, .027, .012], f: FIST }, bug: { o: [.112, .036, .02], r: [0, 0, PI / 2], f: PIN }, rib: { o: [.088, .028, -.02], s: .139, r: [0, PI / 2, -1.2], f: FIST } }, palmUp = { f: PALM, U: [1, 0, 0], D: [-.12, 0, 1] }, held = (n, L) => (HOLD[n] || 0)[L.f ? 1 : 0], put = (o, h) => h ? o.map((v, i) => v + h[i]) : o, how = n => n.startsWith('st') ? palmUp : n.startsWith('idol') ? HOW.idol : HOW[n] || { o: [.115, .034, .02], abs: 1 };
   const grp = (...ms) => { const g = new T.Group(); ms.forEach(m => { m.castShadow = true; g.add(m); }); return g; }, me = (g, m) => new T.Mesh(g, m);
+  // Suėmimai (parinkta su tools/suemimas.cjs): [vyro, moters] plaštakai – daikto poslinkis t, i, q ir pirštai: krumpliai, galiukai, nykščio lenkimas, pasukimas, artėjimas prie pirštų
+  const HOLD = {
+    amber: [[-.021, .024, 0, .5, .77, -.35, 0, 1.2], [-.028, .021, .01, .4, .65, .13, -.3, 0]],
+    brush: [[-.007, .003, .01, .88, 1.13, -.35, 0, 0], [-.007, .003, 0, .64, .89, 1.4, 0, 1.08]],
+    card1: [[.01, 0, 0, -.12, -.1, .8, 0, 0], [0, 0, 0, -.12, -.1, 1.1, 0, 0]],
+    chalk: [[-.014, 0, 0, .84, 1.13, -.35, -.3, 0], [-.028, 0, 0, .8, 1.13, -.35, -.3, 0]],
+    docs: [[-.005, 0, 0, -.15, -.14, 1.0, 1.0, 0], [-.008, -.006, 0, -.15, -.14, 1.0, 1.0, 0]],
+    fkey: [[-.014, .003, .01, .94, 1.25, -.35, -.3, .4], [-.028, 0, .01, .9, 1.25, -.35, 0, 0]],
+    glass0: [[-.007, .012, .04, .55, .83, .8, .3, .06], [-.021, 0, .04, .35, 1.11, .8, .3, -.18]],
+    glass1: [[-.007, .006, .01, .83, 1.07, -.35, -.3, .4], [-.021, .003, .01, .8, 1.13, -.35, -.3, .4]],
+    glass2: [[-.014, -.015, .01, 1.05, 1.43, 1.1, .3, -.3], [-.021, -.015, .01, 1.05, 1.43, 1.4, -.3, .24]],
+    glass3: [[0, .006, 0, .44, .69, -.35, -.3, 0], [-.014, .006, -.02, .4, .65, -.35, .3, 1.2]],
+    glass4: [[0, .006, -.01, .53, .71, -.35, 0, 0], [-.014, .003, 0, .49, .71, -.35, -.3, .4]],
+    glass5: [[.014, .024, -.01, .5, .77, -.35, 0, 1.2], [-.028, -.003, .02, .9, 1.25, -.23, 0, 0]],
+    gun: [[.028, .018, .04, .49, .75, -.35, 0, 1.2], [.007, .012, .03, .54, .77, -.35, -.3, .8]],
+    idol0: [[0, -.012, -.04, .7, 1.05, .2, 0, 1.44], [-.007, -.012, -.03, .63, .83, -.17, 0, 0]],
+    idol1: [[.007, -.021, -.03, .8, 1.13, -.17, 0, 0], [-.014, -.021, -.03, .84, 1.13, -.29, 0, 0]],
+    idol2: [[.014, .015, .01, .49, .75, -.35, 0, 1.2], [0, .006, .01, .45, .75, -.35, .3, 1.2]],
+    idol3: [[.007, 0, 0, .49, .71, -.35, 0, 1.2], [-.014, .003, .02, .55, .87, -.35, -.3, .8]],
+    idol4: [[.014, -.018, -.02, .65, .95, .5, 0, -.06], [0, -.021, -.02, .55, .99, .5, 0, 0]],
+    idol5: [[0, -.015, -.03, .79, 1.07, -.05, 0, 0], [-.021, -.018, -.04, .88, 1.13, -.29, 0, 0]],
+    lens1: [[-.007, .006, .01, .48, .65, -.35, 0, 1.2], [-.028, .003, -.01, .5, .77, -.35, -.3, .8]],
+    letter: [[.02, 0, 0, -.12, -.1, 1.1, 0, 0], [.02, -.006, 0, -.12, -.1, .8, 0, 0]],
+    lupa: [[-.014, -.009, -.01, 1.08, 1.37, .2, 0, -.24], [-.021, -.021, -.01, 1.15, 1.55, -.35, -.3, .4]],
+    net: [[-.007, .006, .01, .75, 1.07, -.35, -.3, .4], [-.028, .006, -.01, .85, 1.19, .37, -.3, 0]],
+    orchid: [[-.014, -.003, 0, 1, 1.37, .5, 0, 0], [-.021, -.045, -.02, 1.5, 1.97, .5, 0, 1.32]],
+    phone: [[-.021, .015, .02, .6, .89, .19, -.3, 0], [-.035, .012, 0, .59, .83, .25, -.3, 0]],
+    rib: [[.007, .009, .01, .5, .93, -.35, 0, 1.2], [-.021, .006, .03, .7, 1.01, -.35, 0, 0]],
+    sheet: [[-.015, 0, 0, -.15, -.14, 1, 1, 0], [-.02, -.006, 0, -.15, -.14, 1, 1, 0]],
+    topstar: [[-.028, -.018, .02, .5, .77, -.35, 0, 1.2], [-.049, -.024, .03, .54, .81, -.29, 0, 0]],
+    vial: [[-.007, .006, 0, .68, .89, .19, 0, 0], [-.028, .003, -.01, .73, .95, .2, 0, .96]],
+    winev: [[-.007, .009, -.03, .49, .75, -.35, 0, 1.2], [-.021, .006, -.02, .45, .71, -.11, -.3, 0]]
+  };
   G.mk = {
     // šeši gėrimai: 0 raudonasis vynas, 1 šampanas, 2 martinis su alyvuoge, 3 viskis su ledu, 4 apelsinų kokteilis, 5 mėlynasis kokteilis su vyšnia
     glass(k = 0) {
-      const [P, Q, col, y0] = DRK[k], w = me(lathe(Q, 14), M['dr' + k] || (M['dr' + k] = std(col, { emissive: col, emissiveIntensity: .5, roughness: .25 }))), g = grp(me(lathe(P, 14), M.cup || (M.cup = std('#dff1f5', { transparent: true, opacity: .2, roughness: .1, depthWrite: false }))), w), ad = (q, c, x, y, z, r = 0) => { const o = me(q, M['g' + c] || (M['g' + c] = std(c, { roughness: .4 }))); o.position.set(x, y, z); o.rotation.z = r; g.add(o); };
+      const [P, Q, col, y0] = DRK[k], w = me(level(lathe(Q, 14), Q, P), M['dr' + k] || (M['dr' + k] = std(col, { emissive: col, emissiveIntensity: .5, roughness: .25 }))), g = grp(me(lathe(P, 14), M.cup || (M.cup = std('#dff1f5', { transparent: true, opacity: .3, roughness: .1, depthWrite: false }))), w), ad = (q, c, x, y, z, r = 0) => { const o = me(q, M['g' + c] || (M['g' + c] = std(c, { roughness: .4 }))); o.position.set(x, y, z); o.rotation.z = r; g.add(o); };
       if (k === 2) { ad(new T.SphereGeometry(.0105, 8, 6), '#5f8a2a', .006, .115, 0); ad(new T.CylinderGeometry(.0014, .0014, .075, 4), '#f3e6c0', .017, .13, 0, -.9); }
       if (k === 3) { ad(boxg(0, 0, 0, .02, .02, .02).rotateY(.4), '#eef8ff', -.008, .072, .006, .3); ad(boxg(0, 0, 0, .019, .019, .019).rotateY(1), '#eef8ff', .011, .07, -.006, -.25); }
-      if (k === 4) { ad(new T.CylinderGeometry(.003, .003, .15, 6), '#e2304a', -.006, .125, 0, .14); ad(new T.CylinderGeometry(.021, .021, .005, 14).rotateX(PI / 2), '#ffb52e', .024, .142, 0); }
+      if (k === 4) { ad(new T.CylinderGeometry(.003, .003, .15, 6), '#e2304a', -.006, .125, 0, -.08); ad(new T.CylinderGeometry(.021, .021, .005, 14).rotateX(PI / 2), '#ffb52e', .024, .142, 0); }
       if (k === 5) ad(new T.SphereGeometry(.0115, 8, 6), '#d3122f', .036, .116, 0);
       g.children.forEach(c => c.castShadow = false); g.userData = { base: P[0][1], w, y0, cone: k === 2 }; return g;
-    }, hand(k) { const o = new T.Group(), g = G.mk.glass(k); g.scale.setScalar(1.4); g.position.set(0, k === 3 ? -.052 : -.092, 0); o.add(g); o.userData = g.userData; o.position.set(-.036, -.088, .010); return o; },
+    }, hand(k, q = 1, f = 0) { const g = G.mk.glass(k), u = g.userData; g.scale.setScalar(1.4); const o = inHand(g, q, G.mk.grip[k][f].o); o.userData = u; return o; },
+    // kaip laikoma kiekviena taurė: o – taurės dugno vieta plaštakoje, f – pirštai, top ir r – krašto aukštis ir spindulys
+    grip: DRK.map(([P], k) => { const e = P[P.length - 1], b = P[0][1] * 1.4, body = k === 3 || k === 4, r = e[0] * 1.4; const o = body ? [.078, .014 + r * .97, .004 - b] : [.092, .031, k === 2 || k === 5 ? -.066 : -.052]; return [0, 1].map(f => { const h = HOLD['glass' + k][f]; return { o: put(o, h), f: h.slice(3), top: e[1] * 1.4, r }; }); }),
     film() { const mt = c => new T.MeshStandardMaterial({ color: c, roughness: .45 }), w = mt('#f3efe4'), k = mt('#23202a'), o = grp(me(new T.CylinderGeometry(.02, .02, .036, 16), k), me(new T.CylinderGeometry(.027, .027, .010, 16).translate(0, .022, 0), w), me(new T.CylinderGeometry(.027, .027, .010, 16).translate(0, -.022, 0), w)); o.position.set(-.03, -.118, .03); return o; },
-    loupe() { const g = grp(me(new T.TorusGeometry(.068, .010, 10, 26), M.brass), me(new T.CylinderGeometry(.009, .012, .11, 8).translate(0, -.125, 0), M.onyx)), l = me(new T.CircleGeometry(.064, 24), M.lens); g.add(l); g.scale.setScalar(.5); g.position.set(-.025, .085, .01); g.rotation.set(-.55, 0, .5); const o = new T.Group(); o.add(g); o.position.set(-.03, -.09, .01); return o; },
+    loupe(L) { const g = grp(me(new T.TorusGeometry(.068, .0026, 8, 40), M.brass), me(new T.CylinderGeometry(.0055, .0075, .03, 10).translate(0, -.078, 0), M.brass), me(new T.CylinderGeometry(.009, .013, .17, 8).translate(0, -.155, 0), M.onyx)), l = me(new T.CircleGeometry(.067, 32), M.lens); g.add(l); g.scale.setScalar(.62); g.position.y = .062 + .058; const o = new T.Group(); o.add(g); return inHand(o, 1, put([.088, .027, .020], held('lupa', L))); },
     bug() { return grp(me(new T.CylinderGeometry(.018, .024, .014, 16), std('#ffc83a', { emissive: '#a86a00', emissiveIntensity: .55, roughness: .35 })), me(new T.CylinderGeometry(.008, .008, .018, 10), M.onyx)); },
     sheet() { return grp(me(boxg(0, .06, .02, .11, .16, .004), M.paper), ...[0, 1, 2, 3].map(i => me(boxg(0, .11 - i * .03, .0235, .08, .006, .002), M.onyx))); },
-    docs() { return grp(me(boxg(0, .06, .02, .15, .2, .012), std('#c99a55')), me(boxg(.008, .068, .012, .145, .2, .006), M.paper), me(boxg(0, .06, .0275, .15, .018, .002), M.bug)); },
+    docs() { return grp(me(boxg(0, .06, .0205, .15, .2, .004), std('#c99a55')), me(boxg(.006, .066, .0170, .145, .2, .003), M.paper), me(boxg(0, .06, .0232, .15, .018, .002), M.bug)); },
     vial() { const o = grp(me(new T.CylinderGeometry(.021, .021, .06, 12), new T.MeshStandardMaterial({ color: '#7a3fd0', roughness: .25 })), me(new T.CylinderGeometry(.009, .012, .03, 10).translate(0, .044, 0), M.paper)); o.rotation.z = -2.2; return o; },
     phone() { // plytos dydžio telefonas: iškilusi ausinė viršuje, mikrofonas apačioje, stora antena
       const c = std('#e6dcc2', { roughness: .55 }), g = grp(me(boxg(0, 0, -.004, .082, .25, .056), c), me(boxg(0, .1, .012, .094, .062, .072), c), me(boxg(0, -.112, .01, .094, .04, .068), c), me(boxg(0, .052, .026, .064, .022, .006), std('#ff7a5a', { emissive: '#c8401c', emissiveIntensity: .8 })), me(new T.CylinderGeometry(.013, .015, .15, 10).translate(.028, .2, -.012), M.onyx), me(ell(.028, .276, -.012, .015, .015, .015), M.onyx));
@@ -267,10 +347,10 @@
     letter() { return grp(me(boxg(0, .04, .02, .19, .125, .006), M.paper), me(ell(0, .04, .025, .022, .022, .006), M.bug)); },
     amber() { return grp(me(new T.IcosahedronGeometry(.062, 1).scale(1.15, .9, .85).translate(0, .02, .03), std('#f39a1e', { emissive: '#c96a08', emissiveIntensity: .7, roughness: .15 }))); },
     chalk() { return grp(me(new T.CylinderGeometry(.012, .012, .085, 10).translate(0, .02, .02), M.paper)); },
-    brush() { const g = grp(me(new T.CylinderGeometry(.009, .012, .11, 8).translate(0, 0, 0), std('#8a3a22')), me(new T.CylinderGeometry(.015, .012, .024, 10).translate(0, .064, 0), M.brass), me(lathe([[.014, .072], [.026, .1], [.02, .122], [.001, .13]], 12), M.paper)), o = new T.Group(); g.position.set(0, .07, .02); g.rotation.set(-.35, 0, .75); o.add(g); return o; },
+    brush() { const g = grp(me(new T.CylinderGeometry(.009, .012, .11, 8).translate(0, 0, 0), std('#8a3a22')), me(new T.CylinderGeometry(.015, .012, .024, 10).translate(0, .064, 0), M.brass), me(lathe([[.014, .072], [.026, .1], [.02, .122], [.001, .13]], 12), M.paper)); return g; },
     orchid() { const o = grp(me(new T.CylinderGeometry(.006, .006, .3, 6).translate(0, .08, .02), M.jade)), p = std('#e050b8', { emissive: '#7a1060', emissiveIntensity: .4 }); for (const [x, y] of [[-.03, .24], [.025, .19], [-.02, .14]]) { for (let k = 0; k < 5; k++) { const a = k / 5 * 2 * PI; o.add(me(ell(x + Math.cos(a) * .035, y + Math.sin(a) * .035, .035, .028, .028, .01), p)); } o.add(me(ell(x, y, .046, .014, .014, .012), M.brass)); } return o; },
-    book(c) { const g = grp(me(boxg(-.075, 0, 0, .15, .012, .2).rotateZ(-.18), std(c)), me(boxg(.075, 0, 0, .15, .012, .2).rotateZ(.18), std(c)), me(boxg(-.07, .014, 0, .135, .014, .185).rotateZ(-.18), M.paper), me(boxg(.07, .014, 0, .135, .014, .185).rotateZ(.18), M.paper)); const leaf = new T.Group(), film = grp(me(new T.CylinderGeometry(.034, .034, .012, 24), std('#23202a')), me(new T.CylinderGeometry(.025, .025, .004, 24).translate(0, .007, 0), std('#cfc9d6')), me(new T.CylinderGeometry(.009, .009, .006, 12).translate(0, .008, 0), std('#23202a'))), hole = grp(me(boxg(0, 0, 0, .1, .003, .118), std('#cdb68c')), me(boxg(0, .0012, 0, .088, .003, .106), std('#3a2520'))); leaf.position.y = .024; leaf.add(me(boxg(.066, 0, 0, .132, .003, .18), M.paper)); leaf.visible = false; hole.position.set(.072, .035, 0); hole.rotation.z = .18; hole.visible = false; film.position.set(.072, .037, 0); film.rotation.z = .18; film.scale.setScalar(1.2); /* ritė guli plokščiai ant lapo */ film.visible = false; g.add(leaf, film, hole); const o = new T.Group(); o.userData = { leaf, film, hole }; g.rotation.x = -.62; g.position.set(.1, .03, .05); o.add(g); o.position.set(0, -.06, .03); return o; },
-    tray() { const g = grp(me(lathe([[.001, 0], [.19, 0], [.2, .015], [.19, .01], [.001, .008]], 24), M.brass)); for (const [x, z, k] of [[-.08, .06, 0], [.02, .1, 4], [.1, .02, 2], [-.02, -.06, 1], [.09, -.09, 3], [-.13, .0, 5]]) { const c = G.mk.glass(k); c.position.set(x, .01 - c.userData.base, z); g.add(c); } const l = me(boxg(-.1, .016, -.06, .09, .006, .13).rotateY(.3), M.paper); g.add(l); g.userData.list = l; const o = new T.Group(); g.position.set(0, .0, .06); o.add(g); o.userData.list = l; o.position.set(-.032, -.085, 0); return o; },
+    book(c) { const g = grp(me(boxg(-.075, 0, 0, .15, .012, .2).rotateZ(-.18), std(c)), me(boxg(.075, 0, 0, .15, .012, .2).rotateZ(.18), std(c)), me(boxg(-.07, .014, 0, .135, .014, .185).rotateZ(-.18), M.paper), me(boxg(.07, .014, 0, .135, .014, .185).rotateZ(.18), M.paper)); const leaf = new T.Group(), film = grp(me(new T.CylinderGeometry(.034, .034, .012, 24), std('#23202a')), me(new T.CylinderGeometry(.025, .025, .004, 24).translate(0, .007, 0), std('#cfc9d6')), me(new T.CylinderGeometry(.009, .009, .006, 12).translate(0, .008, 0), std('#23202a'))), hole = grp(me(boxg(0, 0, 0, .1, .003, .118), std('#cdb68c')), me(boxg(0, .0012, 0, .088, .003, .106), std('#3a2520'))); leaf.position.y = .024; leaf.add(me(boxg(.066, 0, 0, .132, .003, .18), M.paper)); leaf.visible = false; hole.position.set(.072, .035, 0); hole.rotation.z = .18; hole.visible = false; film.position.set(.072, .037, 0); film.rotation.z = .18; film.scale.setScalar(1.2); /* ritė guli plokščiai ant lapo */ film.visible = false; g.add(leaf, film, hole); const o = new T.Group(); o.userData = { leaf, film, hole }; const h = onPalm(g, -1, 1, [.088, .0395, 0]); h.userData = o.userData; return h; },
+    tray() { const g = grp(me(lathe([[0, 0], [.19, 0], [.2, .015], [.19, .01], [0, .008]], 24), M.brass)); for (const [x, z, k] of [[-.08, .06, 0], [.02, .1, 4], [.1, .02, 2], [-.02, -.06, 1], [.09, -.09, 3], [-.13, .0, 5]]) { const c = G.mk.glass(k); c.position.set(x, .01 - c.userData.base, z); g.add(c); } const l = me(boxg(-.1, .016, -.06, .09, .006, .13).rotateY(.3), M.paper); g.add(l); g.userData.list = l; const o = onPalm(g, 1, 1, [.10, .039, -.005]); o.userData.list = l; return o; },
     idol(k) { const g = G.mk.statue(k), o = new T.Group(); g.traverse(m => { if (m.isMesh) m.material = M.brass; }); g.scale.setScalar(.68); o.add(g); return o; }, // maža auksinė lentynos statulėlė
     statue(k) {
       const base = m => me(boxg(0, .015, 0, .11, .03, .11), m);
@@ -278,7 +358,7 @@
         case 0: return grp(base(M.onyx), me(ell(0, .11, 0, .055, .08, .05), M.brass), me(ell(0, .205, 0, .05, .045, .045), M.brass), me(new T.ConeGeometry(.016, .04, 6).translate(.03, .255, 0), M.brass), me(new T.ConeGeometry(.016, .04, 6).translate(-.03, .255, 0), M.brass), me(ell(.02, .21, .042, .013, .013, .006), M.onyx), me(ell(-.02, .21, .042, .013, .013, .006), M.onyx)); // pelėda
         case 1: return grp(base(M.marble), me(new T.CylinderGeometry(.02, .045, .24, 4).translate(0, .15, 0), M.jade), me(new T.ConeGeometry(.029, .04, 4).translate(0, .29, 0), M.brass)); // obeliskas
         case 2: return grp(base(M.onyx), me(new T.TorusGeometry(.075, .022, 10, 22).translate(0, .13, 0), M.copper), me(ell(0, .13, 0, .025, .025, .025), M.copper)); // žiedas
-        case 3: return grp(base(M.bronze), me(lathe([[.001, .3], [.03, .295], [.045, .25], [.035, .2], [.022, .18], [.03, .165], [.075, .13], [.07, .07], [.03, .04], [.03, .03]], 14), M.marble)); // biustas
+        case 3: return grp(base(M.bronze), me(lathe([[.03, .03], [.03, .04], [.07, .07], [.075, .13], [.03, .165], [.022, .18], [.035, .2], [.045, .25], [.03, .295], [.001, .3]], 14), M.marble)); // biustas
         case 4: { const c = new T.CatmullRomCurve3([V(0, .16, .0), V(0, .21, .05), V(0, .27, .03), V(0, .3, .05), V(0, .29, .11)]); return grp(base(M.marble), me(new T.CylinderGeometry(.006, .006, .12, 6).translate(.01, .09, 0), M.bronze), me(ell(0, .16, -.02, .035, .035, .07), M.bronze), me(new T.TubeGeometry(c, 14, .009, 6), M.bronze)); } // gervė
         default: { const g = grp(base(M.onyx)); for (let i = 0; i < 4; i++) g.add(Object.assign(me(boxg(0, .06 + i * .055, 0, .085 - i * .014, .05, .085 - i * .014).rotateY(i * .4), i % 2 ? M.brass : M.jade), { castShadow: true })); return g; } // bokštas
       }

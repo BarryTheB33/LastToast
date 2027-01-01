@@ -6,7 +6,7 @@ from skimage.measure import marching_cubes
 from PIL import Image, ImageFilter
 from human import *
 from looks import LOOK
-PI = np.pi; BN = ['hips','chest','head','uL','fL','hL','uR','fR','hR','tL','sL','ftL','tR','sR','ftR','g1L','g2L','thL','g1R','g2R','thR']; B = {n:i for i,n in enumerate(BN)}
+PI = np.pi; BN = ['hips','chest','head','uL','fL','hL','uR','fR','hR','tL','sL','ftL','tR','sR','ftR','g1L','g2L','thL','g1R','g2R','thR','eL','eR','nL','nR','kL','kR','cp']; B = {n:i for i,n in enumerate(BN)}
 sst = lambda a,b,x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); mix = lambda a,b,k: a+(b-a)*k
 def smin(a,b,k): h=np.maximum(k-np.abs(a-b),0)/k; return np.minimum(a,b)-h*h*k*.25
 def smax(a,b,k): return -smin(-a,-b,k)
@@ -233,7 +233,7 @@ class Tailor:
                 def fn(u,v,o=o):
                     Y=mix(hem,ny+.012,v); w=PI+(u-.5)*3.5*(1 if o else -1); R=s.ring(JF,np.maximum(Y,1.0),w)+.026-o*.011; k=(1-v); R=R+k*.12*(1+.35*np.sin(w*7.5))+sst(0,.4,k)*.012; return np.sin(w)*R*mix(1.12,1.0,v),Y,np.cos(w)*R-.0-k*.05
                 s.surf(0,c,40,14,fn,lambda P:s.capew(P),pat='satin' if o else 'weave',two=1)
-    def capew(s,P): W=np.zeros((len(P),len(BN))); k=sst(.45,1.15,P[:,1]); W[:,1]=k; W[:,0]=1-k; return W
+    def capew(s,P): W=np.zeros((len(P),len(BN))); k=sst(.66,1.28,P[:,1]); W[:,1]=k; W[:,B['cp']]=1-k; return W
     def ring(s,F,Y,w): # atstumas nuo ašies iki paviršiaus kryptimi w
         R=np.zeros_like(Y); rs=np.arange(.0,.36,.004)
         for a in range(0,len(Y),4000):
@@ -257,7 +257,7 @@ class Tailor:
         if L.get('belt') or q.get('belt'): bc=q.get('belt',L['c2']); s.mesh(smax(G-.007,np.maximum(np.abs(y-s.yw+.01)-.018,x-.3),.003),700,'leather',bc,pat='plain'); p,n=s.at(G-.008,0,s.yw-.01); m=trimesh.creation.box((.036,.044,.006)); m.apply_translation(p); s.solid(m,'#e2b750',None)
         if q.get('jacket'): pass
     def skirtw(s,P):
-        x,y=P[:,0],P[:,1]; W=np.zeros((len(P),len(BN))); a=sst(-.12,.12,x); k=sst(s.yh+.03,.5,y)*.66; q=sst(.5,.05,y)*.45; W[:,0]=1-k; W[:,9]=a*k*(1-q); W[:,12]=(1-a)*k*(1-q); W[:,10]=a*k*q; W[:,13]=(1-a)*k*q; return W
+        x,y=P[:,0],P[:,1]; W=np.zeros((len(P),len(BN))); a=sst(-.12,.12,x); k=sst(s.yh+.03,.5,y)*(.80 if s.L.get('dress')=='short' else .66); q=sst(.5,.05,y)*.45; W[:,0]=1-k; W[:,9]=a*k*(1-q); W[:,12]=(1-a)*k*(1-q); W[:,10]=a*k*q; W[:,13]=(1-a)*k*q; return W
     def shoes(s):
         L,q=s.L,s.q; w=s.w; foot=(w[:,B['ftL']]+w[:,B['sL']])>.5; m=foot&(np.arange(len(s.v))<NB)&(s.v[:,1]<.36); a=s.J['an']; lo=(max(0,a[0]-.10),-.03,-.16); hi=(a[0]+.10,.46 if q.get('boots') else .16,.22); h=.0045; D,X=s.sdf(m,lo,hi,h); x,y,z=X; heel=s.f and not L.get('trousers'); S=smin(gaussian_filter(D,4.2 if heel else 2.8),D+.002,.012); heel=s.f and not L.get('trousers')
         if heel:

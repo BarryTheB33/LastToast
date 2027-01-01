@@ -63,6 +63,15 @@
     }
   }
 
+  // Kompiuterio žaidėjų nustatymai. Skaičiai parinkti treniruojant abu AI vieną prieš kitą (tools/ai/mokyti.cjs)
+  G.AI = {
+    snp: { w: { bug: 69.6, print: 45.6, swap: 10.7, list: 14.9, slot: 2.94, take: 7.74, wave: 64.4, film: 25.2, pocket: 24.3, fumble: 35.2, loupe: 22.8, steal: 10.6, poison: 35.8, phone: 26.7, hand: 41.8, ear: 8.71, radio: 48.6, give: 4.72, inspect: 2.19, flirt: 32.9, pass: 17, watch: 1.64, pat: 1.22 }, decay: 241, dw: 3.42, gs: 0.071, go: 2.2, need: 72, mar: 24, uT: 7.13, uM: 0.512, dead: 45.2, left: 17.5 },
+    snpLv: { 1: { see: .07, mix: .3, plan: .3, sure: 1.1, idle: .5 }, 2: { see: .125, mix: .2, plan: .65, sure: 1, idle: .9 }, 3: { see: .21, mix: .1, plan: 1, sure: 1, idle: 1.4 } },
+    spy: { gr: 9.29, s0: 10.7, s1: 44.5, c0: 1.13, ex: 5.17, t0: 0.12, t1: 1.93, gap: 2.99, wait: 13.3, cr: 0.387, n0: 5.45, n1: 19.1, wl: 46.1, stay: 4.79, hurry: 6.06, spare: 0 },
+    spyLv: { 1: { care: 0, pick: 0, cover: 0, q: [.22, .78], mt: 1.2 }, 2: { care: .5, pick: 1, cover: 0, q: [.4, .9], mt: 1 }, 3: { care: 1, pick: 1, cover: 1, q: [.65, .96], mt: .9 } },
+    cost: { bug: 0.49, pass: 0.5, flirt: 0.59, swap: 0.48, inspect: 0.43, print: 0.47, film: 0.53, list: 0.52, steal: 0.39, poison: 0.61, phone: 0.5, hand: 0.54, ident: 0.3, spec: 0.47 },
+    risk: { bug: 0.24, pass: 0.19, flirt: 0.44, swap: 0.18, inspect: 0.13, print: 0.29, film: 0.4, list: 0.29, steal: 0.13, poison: 0.18, phone: 0.2, hand: 0.31, ident: 0.01, spec: 0.18 }
+  };
   // ---------- simuliacija ----------
   const SECRET = [A.FILM, A.WAVE, A.WHISPER, A.FLIRT, A.BUG, A.LOUPE, A.PRINT, A.SWAP, A.LIST, A.TAKE, A.STEAL, A.POISON, A.CALL, A.HAND]; // prie šių judesių siunčiami papildomi duomenys pozai
   const FIXED = new Set(['seed', 'cfg', 'map', 'looks', 'missions', 'v', 'only', 'r', 'nav', 'waiter', 'spy', 'contact', 'target', 'prey', 'g', 'mini', 'events']); // atkuriama iš raundo sėklos arba perkeliama atskirai
@@ -104,7 +113,7 @@
     rndPoint() { for (; ;) { const x = (this.r() - .5) * this.map.w, z = (this.r() - .5) * this.map.d; if (this.nav.free(x, z, .5)) return { x, z }; } }
     ev(k, d = {}) { const e = { i: ++this.evn, t: +this.t.toFixed(2), k, ...d }; this.events.push(e); if (this.events.length > 200) this.events.shift(); return e; }
     places() { return this.map.places; }
-    used(p) { const u = new Set(); for (const g of this.g) if (g.place === p.id) u.add(g.slot); else if (g.dead) p.slots.forEach((q, i) => { if (hyp(q.x - g.x, q.z - g.z) < .75) u.add(i); }); return u; } // ant gulinčio niekas nesistoja
+    used(p) { const u = new Set(); for (const g of this.g) if (g.place === p.id) u.add(g.slot); else if (g.dead) { let b = -1, d = .75; p.slots.forEach((q, i) => { const k = hyp(q.x - g.x, q.z - g.z); if (k < d) { d = k; b = i; } }); if (b >= 0) u.add(b); } return u; } // ant gulinčio niekas nesistoja; užimama tik jo vieta, kad misija greta liktų įmanoma
     freePlaces(g) { return this.map.places.filter(p => p.id !== g.place && this.used(p).size < p.slots.length - (this.only && g !== this.spy ? 1 : 0)); }
     reserve(g, p, want) {
       const u = this.used(p); let best = -1, bd = 1e9; const w = this.waiter, W = w.path ? w.path[w.path.length - 1] : w; // kur stovi ar tuoj sustos padavėjas
@@ -261,12 +270,13 @@
         if (n < 2) g.alone = (g.alone || 0) + dt; else g.alone = 0;
         if (g === this.contact && this.letterOut && s.until > this.t + 13) s.until = this.t + this.r.range(4, 13);
         if (this.awaited(g)) { g.alone = 0; if (s.until < this.t + 3) s.until = this.t + this.r.range(5, 13); this.idleBits(g, dt); return; }
+        if (g.spy && this.aiSpy && this.aiBored(g) && g !== this.waiterTarget()) { g.alone = 0; g.plan.shift(); return; }
         if (this.t > s.until && g !== this.waiterTarget() || g.alone > 11 && !s.stay) { g.alone = 0; g.plan.shift(); return; }
         if (g.spy && this.aiSpy) this.aiTry(g); this.idleBits(g, dt); return;
       }
       if (s.next && g === this.contact && this.letterOut && this.spy.place === g.place) { g.plan.shift(); return; }
       if (s.next) { g.plan.shift(); const p = this.pl(g), u = p && this.used(p), k = p ? [0, 1, 2].filter(i => !u.has(i) && !(g.spy && this.inspected[p.s0 + i])) : []; if (k.length) this.walkTo(g, p, this.r.pick(k)); return; }
-      if (s.ai) { if (!(this.aiSpy && this.aiTry(g, true))) g.plan.shift(); return; }
+      if (s.ai) { if (!(this.aiSpy && this.aiTry(g, true))) g.plan.shift(); else if (this.t >= g.busy) this.idleBits(g, dt); return; }
       if (s.need && !g.hold) { g.plan.shift(); return; }
       if (s.a === A.TAKE) { g.plan.shift(); const p = this.pl(g), sl = p && p.t !== 'prop'; if (!p || g.hold && g.drink || this.spec && this.spec[0] === g.place && (sl ? this.spec[3] === g.slot : !G.PLAYON[p.skin])) return; this.pull(g, p); return; }
       if (s.a) { this.setAct(g, s.a, s.d); s.fired = true; if (!s.fn) g.plan.shift(); return; }
@@ -529,22 +539,53 @@
       const n = p.slots.length; let i = this.sideSlot(p, w); if (i < 0 && this.makeRoom(p, [1, n - 1].map(d => (w.slot + d) % n))) i = this.sideSlot(p, w); if (i < 0) return false; s.plan = []; return !!this.goto(p.id, i);
     }
     aiWeight(p, w) {
-      const U = id => this.m[id] && !this.m[id].done, mem = this.g.filter(g => g.place === p.id); let k = .5;
+      const U = id => this.aiFor(id), mem = this.g.filter(g => g.place === p.id); let k = .5;
       if (p.t === 'conv') { if (U('pass') && this.known && mem.includes(this.contact)) k = 5; if (U('ident') && mem.some(g => this.isCand(g))) k = 5; if (U('flirt') && mem.includes(this.target)) k = 5; if (U('bug') && mem.includes(this.g[0])) k = 5; }
       if (p.t === 'statue' && (U('swap') || U('inspect') || U('print'))) k = 3;
       if (p.t === 'shelf' && U('film')) k = this.film < 0 ? 3 : this.film !== p.sh ? 6 : .1;
       if (U('poison')) { if (this.tox) { if (p.t === 'conv' && mem.includes(this.prey)) k = 6; } else if (p.t === 'bar') k = Math.max(k, 5); }
-      if (U('watch') && G.isWin(p)) k = 9;
+      if (G.isWin(p) && (this.only === 'watch' || this.aiK.pick && this.t > this.watchCd && this.cd === null && this.left < G.AI.spy.wl)) k = this.only ? 9 : 2.5;
       if (p.t === 'bar' && U('phone')) k = Math.max(k, 4);
       if (p.t === 'shelf' && U('steal')) k = Math.max(k, 3);
       { const sp = G.specOf(this.map, p); if (sp && U(sp.id)) k = 6; }
-      return w * k;
+      return w * (k > .5 && this.aiK.pick ? k * (1 + G.AI.spy.hurry * this.aiPress) : k);
     }
+    // Šnipo sprendimai. Lygis (G.AI.spyLv): care – ar žiūri, kur nukreiptas snaiperio taikiklis; pick – ar renkasi saugiausias misijas; cover – ar naudojasi užstojimais; q – [puikiai, bent gerai].
+    get aiK() { return G.AI.spyLv[this.aiSpy] || G.AI.spyLv[1]; }
+    aiCost(m) { const c = G.AI.cost; return c[m] ?? (G.MISSIONS[m] && G.MISSIONS[m].map ? c.spec : .5); }
+    aiRisk(m) { const c = G.AI.risk; return c[m] ?? (G.MISSIONS[m] && G.MISSIONS[m].map ? c.spec : .5); }
+    // kurias misijas verta daryti: tiek pigiausių, kiek dar reikia
+    aiWant() {
+      const n = this.missions.filter(m => this.m[m].done).length; if (this.want && this.want.n === n) return this.want.l; const U = this.missions.filter(m => !this.m[m].done), w = U.map(m => [m, this.aiCost(m) + (this.known || m !== 'pass' && m !== 'hand' ? 0 : G.AI.cost.ident) + (G.AI.rnd ? this.r() * 9 : 0)]).sort((a, b) => a[1] - b[1]);
+      const l = this.aiK.pick ? w.slice(0, Math.max(1, this.need - n) + (G.AI.spy.spare || 0)).map(q => q[0]) : U; this.want = { n, l }; return l;
+    }
+    get aiPress() { const P = G.AI.spy, n = this.missions.filter(m => this.m[m].done).length; return clamp((P.s1 - this.left / Math.max(1, this.need - n)) / Math.max(5, P.s1 - P.s0), 0, 1); } // 0 – laiko daug, 1 – reikia skubėti
+    // pokalbyje, kuriame nėra ką veikti, neužsibūna
+    aiBored(g) { const p = this.pl(g), K = this.aiK; if (!K.pick || this.only || this.cd !== null || !p || this.t < this.missCd || this.t - g.arr < G.AI.spy.stay * (.6 + (g.arr * 7 % 1) * .8) * (1 - .6 * this.aiPress)) return false; const M = this.present(p); return !(M.some(q => this.isCand(q)) && this.aiFor('ident') || M.includes(this.contact) && this.known && this.aiFor('pass') || M.includes(this.target) && this.aiFor('flirt') || M.includes(this.g[0]) && this.aiFor('bug') || this.tox && M.includes(this.prey)); }
+    aiFor(m) { return m === 'ident' ? this.open('ident') && this.aiWant().some(k => k === 'pass' || k === 'hand') : this.open(m) && this.aiWant().includes(m); }
+    aiLook() { const s = this.spy; if (this.blind) return 0; const L = this.gz; if (!L || !L.length) return .5; let v = 0; for (let i = 0; i + 1 < L.length; i += 2) v = Math.max(v, Math.exp(-((hyp(L[i] - s.x, L[i + 1] - s.z) / G.AI.spy.gr) ** 2))); return .25 + .75 * v; }
+    aiCover() { if (this.pass) { const e = this.coverAt(this.pass[0], this.pass[1]) - this.t; if (e > 0) return e; } const q = this.passNext(); return q ? this.coverAt(q[0], q[1]) - this.t : 99; } // kiek liko iki užstojimo
     aiTry(g, force) {
-      if (this.t < this.nextAi && !(this.blind && this.t > this.missCd && this.r() < .3) && !(force && this.t > this.missCd && this.r() < .75) || this.t < g.busy) return;
-      const all = this.actions().filter(a => a.m || this.only === a.id && ['watch', 'call'].includes(a.id) && !this.m[a.id].done), o = all.filter(a => !(a.test > 1)); if (!o.length) { if (!this.tox && all.some(a => a.test === 2) && g.drink && g.drink < 4) { this.sip(g); return true; } return; } this.aiDo(this.r.pick(o).id);
+      if (this.t < g.busy) return; const P = G.AI.spy, K = this.aiK, only = !!this.only; if (this.aiC > this.t) return force && this.aiWait; this.aiC = this.t + .2; const done = v => { this.aiWait = v; if (!v) this.aiW0 = 0; return v; };
+      if (this.cd !== null && K.pick) return done(false);
+      const all = this.actions().filter(a => a.m || this.only === a.id && ['watch', 'call'].includes(a.id) && !this.m[a.id].done), o = all.filter(a => !(a.test > 1)); 
+      if (!o.length) { if (this.t >= this.nextAi && !this.tox && all.some(a => a.test === 2) && g.drink && g.drink < 4) { this.sip(g); return done(true); } return done(this.aiExtra(null)); }
+      if (only) { if (this.t < this.nextAi && !(force && this.t > this.missCd)) return done(false); this.aiDo(this.r.pick(o).id); return done(false); }
+      const pr = this.aiPress; if (!this.aiW0) { this.aiW0 = this.t; this.aiEye = this.r() < K.care ? 1 : 0; } const look = this.aiEye ? this.aiLook() : 0; // ar šį kartą pagalvojo apie snaiperį
+      const L = o.map(a => { const w = K.pick ? this.aiFor(a.m) || a.id === 'give' : true; return [a, (P.c0 + this.aiRisk(a.m)) * look * (w ? 1 : P.ex)]; }).sort((a, b) => a[1] - b[1]), [a, risk] = K.pick ? L[0] : this.r.pick(L);
+      const ready = this.t > this.missCd && (this.t >= this.nextAi || this.blind && this.t > this.missCd || force && this.t > (this.lastAi || 0) + P.gap); 
+      if (ready && risk < P.t0 + P.t1 * pr) { this.lastAi = this.t; this.aiDo(a.id); return done(false); }
+      // laukia, kol snaiperis nusisuks ar vaizdas bus užstotas
+      const e = this.aiCover(), wait = this.aiEye && this.t - this.aiW0 < P.wait * (1 - pr) || this.aiEye && K.cover && e < P.wait; if (!wait) return done(this.aiExtra(null));
+      if (K.cover && risk > P.cr && e > P.wait) this.aiExtra(a); const s = g.plan[0]; if (s && s.w !== undefined) s.w = Math.max(s.w, 1.5); if (s && s.conv) s.until = Math.max(s.until, this.t + 1.5); return done(true);
     }
-    aiDo(id) { const d = this.aiSpy, x = this.r(); const q = x < [0, .22, .4, .65][d] ? 2 : x < [0, .78, .9, .96][d] ? 1 : 0; if (id === 'watch' || !this.begin(id)) this.do(id, this.only === 'watch' ? 1 : q); else { this.mini.q = q; this.mini.ai = this.t + G.MINI_T[id] * (q === 2 ? this.r.range(.65, .85) : this.r.range(.85, 1.35)); } this.nextAi = this.t + this.r.range(5, 15); }
+    // pagalba be misijos: laikrodis prie lango, kai trūksta laiko, ir vienkartinis užstojimo iškvietimas
+    aiExtra(a) {
+      const P = G.AI.spy, K = this.aiK; if (this.only || this.cd !== null || this.t < this.missCd) return false; const A_ = id => this.actions().some(x => x.id === id && !(x.test > 1));
+      if (a && K.cover && this.left > 25 && A_('call')) { this.do('call'); return true; }
+      if (K.pick && this.t > this.watchCd && this.left < P.wl && A_('watch')) { this.aiDo('watch'); return true; } return false;
+    }
+    aiDo(id) { const K = this.aiK, x = this.r(), P = G.AI.spy, q = x < K.q[0] ? 2 : x < K.q[1] ? 1 : 0; if (id === 'watch' || !this.begin(id)) this.do(id, this.only === 'watch' ? 1 : q); else { this.mini.q = q; this.mini.ai = this.t + G.MINI_T[id] * K.mt * (q === 2 ? this.r.range(.65, .85) : this.r.range(.85, 1.35)); } this.nextAi = this.t + this.r.range(P.n0, P.n1); }
 
     // ---------- pabaiga ----------
     shoot(id) {
@@ -608,30 +649,49 @@
   }
 
   // ---------- kompiuterio valdomas snaiperis ----------
+  // Mato tik tai, ką matytų žmogus: svečių judesius, salės pokyčius ir pranešimus. Kas šnipas, nežino.
+  // Lygis lemia akylumą (LVL), o svoriai ir ribos (G.AI) išmokti iš AI raundų: tools/ai/mokyti.cjs
+  const VIS = { [A.BUG]: 'bug', [A.PRINT]: 'print', [A.SWAP]: 'swap', [A.LIST]: 'list', [A.WAVE]: 'wave', [A.FILM]: 'film', [A.POCKET]: 'pocket', [A.FUMBLE]: 'fumble', [A.LOUPE]: 'loupe', [A.STEAL]: 'steal', [A.POISON]: 'poison', [A.CALL]: 'phone', [A.HAND]: 'hand', [A.EAR]: 'ear', [A.RADIO]: 'radio', [A.GIVE]: 'give', [A.INSPECT]: 'inspect', [A.FLIRT]: 'flirt', [A.WHISPER]: 'pass', [A.WATCH]: 'watch', [A.PAT]: 'pat' };
+  const DOES = { statue: ['swap', 'inspect', 'print'], shelf: ['film', 'steal'], bar: ['poison', 'phone'] };
   class AiSniper {
-    constructor(sim, level) { this.s = sim; this.lv = level; this.sus = sim.g.map((g, i) => i === 0 || g.staff ? -99 : Math.random() * 6); this.focus = 1; this.next = 0; this.an = {}; this.ax = 0; this.az = 0; this.seen = 0; this.dz = sim.map.d / 2 + sim.map.w * .6; this.camx = 0; }
+    constructor(sim, level, P) { this.s = sim; this.lv = level; this.P = P || G.AI.snp; this.k = G.AI.snpLv[level]; this.sus = sim.g.map((g, i) => i === 0 || g.staff ? -99 : Math.random() * 6); this.focus = 1; this.next = 0; this.an = {}; this.ax = 0; this.az = 0; this.seen = 0; this.dz = sim.map.d / 2 + sim.map.w * .6; this.camx = 0; this.late = 0; this.was = []; this.wt = 0; }
+    add(id, v) { if (this.sus[id] > -50) this.sus[id] += v; }
+    // kiek svečio vieta tinka dar neatliktoms misijoms
+    chance(g) { const s = this.s, p = s.pl(g); if (!p) return 0; const L = s.missions, U = k => L.includes(k) && !(this.known && this.known[k]); if (p.t === 'conv') return (U('pass') ? .4 : 0) + (U('flirt') ? .5 : 0) + (U('bug') && s.g[0].place === p.id ? 1 : 0); const sp = G.specOf(s.map, p); return (DOES[p.t] || []).filter(U).length * .6 + (sp && U(sp.id) ? 1 : 0); }
+    look() {
+      const s = this.s, P = this.P, c = s.g.filter(q => q.id && !q.staff && !q.dead); this.next = s.t + P.dw * (.6 + Math.random() * .8);
+      if (Math.random() > this.k.plan) { this.focus = c[Math.floor(Math.random() * c.length)].id; return; }
+      let b = null, bs = -1e9; for (const q of c) { const v = Math.max(0, this.sus[q.id]) * P.gs + this.chance(q) * P.go + Math.random(); if (v > bs) { bs = v; b = q; } } this.focus = b.id;
+    }
     tick(dt) {
-      const s = this.s; if (s.over) return null; const lv = this.lv, g = s.g; for (let i = 0; i < this.sus.length; i++) if (this.sus[i] > 0) this.sus[i] *= 1 - dt / 110;
-      if (s.t > this.next) { this.next = s.t + 1.5 + Math.random() * 3; const c = g.filter(q => q.id && !q.staff && !q.dead); c.sort((a, b) => this.sus[b.id] - this.sus[a.id]); this.focus = Math.random() < .5 ? c[Math.floor(Math.random() * 3)].id : c[Math.floor(Math.random() * c.length)].id; }
-      const f = g[this.focus], k = 1 - Math.exp(-dt * 2.5); this.ax += (f.x - this.ax) * k; this.az += (f.z - this.az) * k;
-      const notice = [0, .13, .26, .46][lv] * (s.blind ? .35 : 1);
+      const s = this.s; if (s.over) return null; const g = s.g, P = this.P, K = this.k, W = P.w, dk = 1 - dt / P.decay; for (let i = 0; i < this.sus.length; i++) if (this.sus[i] > 0) this.sus[i] *= dk;
+      if (s.t > this.next) this.look();
+      const f = g[this.focus], k = 1 - Math.exp(-dt * 2.5); this.ax += (f.x - this.ax) * k; this.az += (f.z - this.az) * k; s.gz = [this.ax, this.az];
+      const notice = K.see * (s.blind ? .15 : 1);
+      if (s.t >= this.wt) { this.wt = s.t + 1; this.was.push(g.map(q => q.there ? q.place : -1)); if (this.was.length > 45) this.was.shift(); }
       for (const q of g) {
-        const pp = s.pl(q), slot = q.act === A.TAKE && !!pp && (pp.t === 'prop' || pp.skin === 'slots'), more = q.spy && s.mini && !slot ? Math.floor((s.t - s.mini.t) / 2.6) : 0, a = q.an * 100 + q.act, b = a + more * 1e4; if (this.an[q.id] === b || !more && this.an[q.id] % 1e4 === a) continue; this.an[q.id] = b; if (this.sus[q.id] < -50) continue;
-        const near = hyp(q.x - this.ax, q.z - this.az) < 2.2 ? 2.1 : .75; if (Math.random() > notice * near) continue;
-        const add = { [A.BUG]: 40, [A.PRINT]: 26, [A.SWAP]: 14, [A.LIST]: 14, [A.TAKE]: slot ? 2 : 12, [A.WAVE]: 28, [A.FILM]: 18, [A.POCKET]: 12, [A.FUMBLE]: 46, [A.LOUPE]: 22, [A.STEAL]: 20, [A.POISON]: 22, [A.CALL]: 24, [A.HAND]: 24, [A.EAR]: 12, [A.RADIO]: 14, [A.GIVE]: 6, [A.INSPECT]: 2, [A.FLIRT]: 24, [A.WHISPER]: 22, [A.WATCH]: 5, [A.PAT]: 5 }[q.act]; if (add) this.sus[q.id] += (more ? .3 : 1) * add * (.7 + Math.random() * .6);
+        const pp = s.pl(q), slot = q.act === A.TAKE && !!pp && (pp.t === 'prop' || pp.skin === 'slots'), more = q.spy && s.mini && !slot ? Math.floor((s.t - s.mini.t) / 2.6) : 0, a = q.an * 100 + q.act, b = a + more * 1e4; if (this.an[q.id] === b || !more && this.an[q.id] % 1e4 === a) continue; this.an[q.id] = b;
+        if (this.sus[q.id] < -50) continue; const kd = q.act === A.TAKE ? slot ? 'slot' : 'take' : VIS[q.act]; if (!kd) continue;
+        const near = hyp(q.x - this.ax, q.z - this.az) < 2.2; if (Math.random() > notice * (near ? 2.1 : .75)) continue;
+        // iš toli judesį galima priskirti greta stovinčiam
+        let id = q.id; if (Math.random() < K.mix * (near ? .5 : 1)) { const N = g.filter(o => o !== q && this.sus[o.id] > -50 && hyp(o.x - q.x, o.z - q.z) < 1.5); if (N.length) id = N[Math.floor(Math.random() * N.length)].id; }
+        const v = W[kd]; if (v) this.add(id, (more ? .3 : 1) * v * (.7 + Math.random() * .6));
       }
       for (const e of s.events) {
         if (e.i <= this.seen) continue; this.seen = e.i;
-        if (e.k === 'dead') { this.sus[e.g] = -99; if (Math.random() < notice * 1.4) this.sus[s.poisoner] += 32; }
-        if (e.k === 'mission' && e.m === 'swap' && Math.random() < notice) for (const q of g) if (q.hold >= 20 && this.sus[q.id] > -50) this.sus[q.id] += 26;
-        if (e.k === 'mission' && s.spec && G.MISSIONS[e.m].map && e.m !== 'signal' && Math.random() < notice * 1.3) for (const q of s.present(s.map.places[s.spec[0]])) if (this.sus[q.id] > -50) this.sus[q.id] += 24;
-        if (e.k === 'mission' && e.m === 'list' && Math.random() < notice) { let b = null, bd = 2; for (const q of g) { const d = hyp(q.x - s.waiter.x, q.z - s.waiter.z); if (!q.staff && q.id && d < bd) { bd = d; b = q; } } if (b) this.sus[b.id] += 26; }
+        if (e.k === 'dead') { this.sus[e.g] = -99; if (Math.random() < notice * 1.4) this.add(s.poisoner, P.dead); }
+        if (e.k !== 'mission') continue; const map = s.spec && G.MISSIONS[e.m].map && e.m !== 'signal'; let L = null;
+        if (e.m === 'swap' && Math.random() < notice) L = g.filter(q => q.hold >= 20); else if (map && Math.random() < notice * 1.3) L = s.present(s.map.places[s.spec[0]]);
+        else if (e.m === 'list' && Math.random() < notice) { let b = null, bd = 2; for (const q of g) { const d = hyp(q.x - s.waiter.x, q.z - s.waiter.z); if (!q.staff && q.id && d < bd) { bd = d; b = q; } } L = b && [b]; }
+        if (L) { (this.known = this.known || {})[e.m] = 1; for (const q of L) this.add(q.id, P.left / Math.sqrt(L.length)); }
       }
-      // klajojimas be tikslo kelia įtarimą
-      const sp = s.spy; if (!s.aiSpy) { if (!sp.there && !sp.path) this.sus[sp.id] += dt * [0, .5, .9, 1.5][lv] * (s.move ? 1 : 1.6); if (sp.there && s.t - sp.arr > 60) this.sus[sp.id] += dt * .5; }
-      const o = g.filter(q => this.sus[q.id] > -50).sort((a, b) => this.sus[b.id] - this.sus[a.id]), d = this.sus[o[0].id] - this.sus[o[1].id];
-      const urgent = s.cd !== null && s.cd < 6, need = urgent ? 6 : [0, 70, 63, 60][lv];
-      if (s.t > 12 && (urgent ? d > 2 : this.sus[o[0].id] > need && d > 22)) { this.focus = o[0].id; this.next = s.t + 5; if (this.arm === o[0].id) { if (s.t > this.armT) { this.arm = null; return o[0].id; } } else { this.arm = o[0].id; this.armT = s.t + (urgent ? 1.5 : 2.6); } } else this.arm = null;
+      // jei kambaryje rodomos atliktos misijos: prisimena, kas tuo metu stovėjo tinkamoje vietoje
+      if (s.cfg.hints && s.late !== this.late) { const n = s.late & ~this.late; this.late = s.late; s.missions.forEach((m, i) => { if (!(n >> i & 1)) return; (this.known = this.known || {})[m] = 1; if (Math.random() > K.plan) return; const ago = Math.round(s.cfg.hints < 0 ? 0 : s.cfg.hints > 1 ? s.cfg.hints : G.HINT_LAG), w = this.was[this.was.length - 1 - ago]; if (!w) return; const L = g.filter(q => { const p = s.map.places[w[q.id]]; if (!p || this.sus[q.id] < -50) return false; const sp = G.specOf(s.map, p); return (DOES[p.t] || []).includes(m) || !!sp && sp.id === m || m === 'bug' && w[0] === p.id || (m === 'pass' || m === 'flirt') && p.t === 'conv'; }); for (const q of L) this.add(q.id, P.left / Math.max(1, L.length)); }); }
+      // sustojęs vidury salės be reikalo kelia įtarimą, kad ir kas jis būtų
+      for (const q of g) if (!q.there && q.act === A.IDLE && !q.path) this.add(q.id, dt * K.idle);
+      let a = null, b = null; for (const q of g) { const v = this.sus[q.id]; if (v < -50) continue; if (!a || v > this.sus[a.id]) { b = a; a = q; } else if (!b || v > this.sus[b.id]) b = q; }
+      const d = this.sus[a.id] - (b ? this.sus[b.id] : 0), urgent = s.cd !== null && s.cd < P.uT;
+      if (s.t > 12 && (urgent ? d > P.uM : this.sus[a.id] > P.need * K.sure && d > P.mar)) { this.focus = a.id; this.next = s.t + 5; if (this.arm === a.id) { if (s.t > this.armT) { this.arm = null; return a.id; } } else { this.arm = a.id; this.armT = s.t + (urgent ? 1.5 : 2.6); } } else this.arm = null;
       return null;
     }
     aim() { return [this.camx, 3.6, this.dz, this.ax, 1.2, this.az]; }

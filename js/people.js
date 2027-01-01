@@ -9,8 +9,10 @@
     const si = A(Uint8Array, 4, n), sw = A(Uint8Array, 4, n), mt = A(Uint8Array, 4, n), ix = new Uint16Array(u, o, m.t * 3), at = (k, a, s, z) => g.setAttribute(k, new T.BufferAttribute(a, s, z));
     at('position', P, 3, false); { const q = new T.InterleavedBuffer(N, 4); g.setAttribute('normal', new T.InterleavedBufferAttribute(q, 3, 0, true)); } at('uv', uv, 2, true); at('skinIndex', new Uint16Array(si), 4, false); at('skinWeight', sw, 4, true); at('mt', mt, 4, true); g.setIndex(new T.BufferAttribute(ix, 1));
     const r = recs[i], old = [r.geo, r.tex], done = () => { r.geo = g; r.tex = t; r.J = m.J; r.ok = true; r.wait.splice(0).forEach(f => f()); if (old[0]) { G.person.swap(L); old.forEach(x => x && x.dispose()); } };
-    const t = new T.Texture(); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter;
-    const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; done(); }; im.onerror = done; im.src = 'data:image/jpeg;base64,' + img;
+    const t = new T.Texture(); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.generateMipmaps = false; t.minFilter = T.LinearMipmapLinearFilter;
+    const im = new Image(); im.onload = () => {
+      // tik du sumažinti lygiai: dar mažesniuose gretimos tekstūros dalys susiliedavo ir iš toli ant drabužių atsirasdavo spalvotų taškelių
+      const half = (q, k) => { const c = document.createElement('canvas'); c.width = im.width >> k; c.height = im.height >> k; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(q, 0, 0, c.width, c.height); return c; }, h1 = half(im, 1); t.mipmaps = [im, h1, half(h1, 2)]; t.image = im; t.needsUpdate = true; done(); }; im.onerror = done; im.src = 'data:image/jpeg;base64,' + img;
   };
   G.person = {
     // silpnam įrenginiui: visi modeliai po vieną pakeičiami lengvesniais

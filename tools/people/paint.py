@@ -41,16 +41,20 @@ def finish(s,idx,out):
     lim=.22
     for d in dirs:
         h,ri,_=I.intersects_location(o,d,multiple_hits=False); r=np.linalg.norm(h-o[ri],axis=1); np.add.at(occ,ri,np.clip(1-r/lim,0,1)**.7)
-    ao=1-occ/K; pf=np.array([p.kind in('petal','feather') for p in P])[vp]; ao[pf]=ao[pf]*.35+.65; eyes=np.array([p.kind in('eye','lash') for p in P]); ao[eyes[vp]]=np.clip(ao[eyes[vp]]*.5+.5,0,1)
+    ao=1-occ/K; pf=np.array([p.kind in('petal','feather') for p in P])[vp]; ao[pf]=ao[pf]*.35+.65; pf=np.array([p.kind=='pearl' for p in P])[vp]; ao[pf]=ao[pf]*.25+.75; eyes=np.array([p.kind in('eye','lash') for p in P]); ao[eyes[vp]]=np.clip(ao[eyes[vp]]*.5+.5,0,1)
     if getattr(s,'flat',0): # švelnūs šešėliai be dryžių
         for i in range(len(P)):
             k=slice(off[i],off[i+1]); n0=off[i+1]-off[i]
             if n0>30: j=cKDTree(V[k]).query(V[k],k=min(24,n0))[1]; q=ao[k].copy(); same=(N[k][j]*N[k][:,None]).sum(2)>.2; [q:=(q[j]*same).sum(1)/same.sum(1) for _ in range(3)]; ao[k]=q
-            if P[i].o.get('part') in('face','arms','chest','leg'): ao[k]=.55+.45*ao[k]
+            if P[i].o.get('part') in('face','arms','chest','leg','hand'): ao[k]=.55+.45*ao[k]
+            if P[i].o.get('part')=='stand': ao[k]=.90+.10*ao[k]
+            if P[i].o.get('part') in('face','arms','chest'): f=np.clip((1.540-V[k][:,1])/.035,0,1)*np.clip((V[k][:,1]-1.40)/.05,0,1)*(np.abs(V[k][:,0])<.12); ao[k]=ao[k]*(1-f)+f*.98 # kaklo ir krūtinės sandūra
+            if P[i].o.get('part') in('arms','hand','glove') and getattr(s,'bare',None): w=s.J['wr']; d=np.linalg.norm(np.abs(V[k])*[1,1,1]-np.array([w[0],w[1],abs(w[2])]),axis=1); f=np.clip((.17-d)/.07,0,1); ao[k]=ao[k]*(1-f)+f # riešo sandūra be šešėlio
+            elif P[i].o.get('part') in('coat','vest','dress','sleeve'): ao[k]=.38+.62*ao[k] # kad apatinės briaunos nebūtų dėmėtos
     # išklotinė: veidui daugiau vietos
     sc=np.ones(len(V)); 
     for i,p in enumerate(P):
-        k={'head':2.1,'eye':3.,'hair':1.15,'lash':.35,'metal':.8,'pearl':.3,'leather':.8,'feather':.6,'petal':.7,'glass':.6}.get(p.kind,1.)
+        k={'head':2.1,'eye':3.,'hair':1.15,'lash':.35,'metal':.8,'pearl':.55,'leather':.8,'feather':.6,'petal':.7,'glass':.6}.get(p.kind,1.)
         if p.kind=='head': q=p.v; fr=(q[:,2]>s.J['head'][2]-.01)&(q[:,1]>s.J['neck'][1]+.03); k=2.1
         if p.o.get('stock'): k=.45
         sc[off[i]:off[i+1]]=k
@@ -86,7 +90,7 @@ def finish(s,idx,out):
     col=np.clip(col,0,1)*mix(.90,1.03,sst(.2,1.5,p[:,1]))[:,None]
     im=np.zeros((T,T,4),np.float32); im[yy,xx,:3]=np.clip(col,0,1); im[yy,xx,3]=ro; hole=own<0; _,ix=distance_transform_edt(hole,return_indices=True); im=im[ix[0],ix[1]]; 
     rgb=Image.fromarray((im[...,:3]*255+.5).astype(np.uint8)); os.makedirs(out,exist_ok=True)
-    def jpg(im,q): f=io.BytesIO(); im.save(f,'JPEG',quality=q,optimize=True,progressive=True); return base64.b64encode(f.getvalue()).decode()
+    def jpg(im,q): f=io.BytesIO(); im.save(f,'JPEG',quality=q,subsampling=0,optimize=True,progressive=True); return base64.b64encode(f.getvalue()).decode()
     # šiurkštumas – viršūnėse
     rv=np.array([ROUGH.get(q.kind,.8) if q.o.get('pat') not in('satin','silk','leather','sequin') else {'satin':.42,'silk':.5,'leather':.5,'sequin':.34}[q.o['pat']] for q in P])[p2]; two=np.array([q.kind in('metal',) for q in P])[p2]; skv=np.isin(kind[p2],['head','skin']); 
     order=np.argsort(-W2,1)[:,:4]; ww=np.take_along_axis(W2,order,1); ww/=ww.sum(1,keepdims=True); wi=np.floor(ww*255+.5).astype(int); wi[:,0]+=255-wi.sum(1)
@@ -97,7 +101,7 @@ def finish(s,idx,out):
     raw=po.tobytes()+uvq.tobytes()+no.tobytes(); pad=(-len(raw))%4; raw+=b'\0'*pad; raw+=order.astype('u1').tobytes()+wi.astype('u1').tobytes()+mt.tobytes()+ib.tobytes()
     J={k:[round(float(x),4) for x in v] for k,v in s.J.items() if k!='w'}; J.update({'w':round(float(s.J['w'][0]),4)} if 'w' in s.J else {}); J['eY']=round(float(s.eY),4); J['my']=round(float((s.my-.008)*s.hk+s.eY),4); J['top']=round(float(V[:,1].max()),4)
     meta=dict(n=len(V2),t=len(fi),lo=[round(float(x),5) for x in lo3],hi=[round(float(x),5) for x in hi3],J=J)
-    tag=os.environ.get('LOD','h'); open(f'{out}/{"m" if b.LODK<1 else ""}{idx}.js','w').write(f'G.PEOPLE_IN({idx},{json.dumps(meta,separators=(",",":"))},"{base64.b64encode(raw).decode()}","{jpg(rgb,80)}");\n')
+    tag=os.environ.get('LOD','h'); open(f'{out}/{"m" if b.LODK<1 else ""}{idx}.js','w').write(f'G.PEOPLE_IN({idx},{json.dumps(meta,separators=(",",":"))},"{base64.b64encode(raw).decode()}","{jpg(rgb,90)}");\n')
     if os.environ.get('DBG'): rgb.save(f'{out}/{idx}.png')
     print('  v',len(V2),'atlas',Sx,at.utilization if hasattr(at,'utilization') else '',flush=True)
 

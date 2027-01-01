@@ -17,7 +17,7 @@ def hair(s):
     qx,qy,qz=x/k,(y-eY)/k+.008,(z-zc)/k; ax=np.abs(qx); Q=(qx,qy,qz); SK=gaussian_filter(D,1.6)/k; HF=D/k; ear=s.v[ears][s.v[ears][:,0]>0]; eay=(ear[:,1].mean()-eY)/k+.008; eaz=(ear[:,2].mean()-zc)/k
     MO=np.unique(target('mouth/mouth-upperlip-volume-incr')[0]); mv=v[MO[MO<NB]]; mv=mv[(mv[:,2]>mv[:,2].max()-.02)]; my=(np.percentile(mv[:,1],50)-eY)/k+.008; s.my=my
     def put(F,tris,col,kind='hair',**o): p=s.mesh(F*k,tris,kind,col,'head',full=True,lo=lo,h=h,**o); return p
-    hr=L['hair']; hat=bool(L.get('hat')); H=L['h']; tl=.068 if hat else 9
+    hr=L['hair']; hat=bool(L.get('hat')); H=L['h']; tl=.044 if L.get('hat')=='cloche' else .068 if hat else 9
     def line(fr,sd,bk): c=np.cos(np.arctan2(ax,qz+.005)); return np.where(c>.25,mix(sd,fr,sst(.25,.78,c)),mix(sd,bk,sst(-.10,-.7,c)))
     th=np.arctan2(qx,qz+.02)
     def strand(n,am,sw=14,part=0):
@@ -49,7 +49,7 @@ def hair(s):
         if fl: C=smin(C,smin(rc((ax,qy,qz),(0,.03,-.090),(0,-ln+.030,-.078),.044,.036),rc((ax,qy,qz),(.080,.045,-.045),(.076,-ln+.027,-.032),.026,.024),.03),.03)
         s._hf=smax(C,l0-qy,.010)
         C=C+0; C=smax(C,-np.where(qz>.03,HF-.0035+.0*qx,9)*1.,.004) if 1 else C
-        C=np.where((qz>.055)&(qy<.02),9,C) if 0 else C; put(smax(C+strand(21,.0010,8,.02),qy-tl-(np.maximum(0,-qz)*.16+.006 if fl and hat else 0),.006),4200,H,wave=hr=='wavy')
+        C=np.where((qz>.055)&(qy<.02),9,C) if 0 else C; put(smax(C+strand(21,.0010,8,.02),qy-tl-(np.maximum(0,-qz)*-.06 if L.get('hat')=='cloche' else np.maximum(0,-qz)*.16+.006 if fl and hat else 0),.006),4200,H,wave=hr=='wavy')
     if hr in('bun','updo'):
         C=cap(.0105,line(.080,.006,-.055)+.006*np.exp(-((ax-.05)/.016)**2)*(qz>0),st=np.sin(np.arctan2(qx,(qy-.03)*.8+qz*.45+.012)*30)*.0011)
         def knot(cx,cy,cz,r,kk,up): u,vv,ww=qx-cx,qy-cy,qz-cz; return np.sqrt(u*u+(vv*(1.12 if up else 1))**2+ww*ww)-r+np.sin(np.arctan2(ww if up else vv,u)*3+(vv if up else ww)*95)*kk
@@ -87,11 +87,11 @@ def hair(s):
         if c: lat([[.115,.056],[.1165,.060],[.115,.064]],'#d9b25f',-.06,kind='metal')
     if L.get('band'):
         put(np.maximum(np.minimum(SK-.007,s._hf)-.0035 if fl and hasattr(s,'_hf') else SK-.0215,np.abs(qy-.060+qz*.10)-.011),900,L['band'],'cloth',pat='satin')
-        if L.get('dress')=='short' and L.get('neck'): feather(s,(.055*k,eY+.072*k,zc+.082*k),(.018,.15,-.03),.017,'#fff6da')
+        if L.get('dress')=='short' and L.get('neck'): feather(s,(.058*k,eY+.048*k,zc+.080*k),(.018,.17,-.03),.017,'#fff6da')
     if L.get('feather'): feather(s,(.05*k,eY+.10*k,zc-.02),(.06,.25,-.10),.034,L['feather'])
     if L.get('flower'): rose(s,k,(.096*k,eY+.055*k,zc+.040*k),L['flower'],.024)
     if L.get('goggles'):
-        put(np.maximum(SK-.0145,np.abs(qy-.088+qz*.16)-.0085),900,'#3a2416','leather',pat='plain')
+        put(np.maximum(np.minimum(SK-.007,s._hf)-.0035 if hasattr(s,'_hf') else SK-.0172-.0055*sst(.02,-.05,qz),np.abs(qy-.080+qz*.18)-.0085),900,'#2c1a10','leather',pat='plain')
         for sd in(-1,1):
             i=hv[(np.abs(hv[:,0]-sd*.034*k)<.008)&(np.abs(hv[:,1]-eY-.064*k)<.008)]; p=np.array([sd*.036*k,eY+.066*k,i[:,2].max()+.014]); n=np.array([sd*.16,.42,.9]); n/=np.linalg.norm(n); T=trimesh.geometry.align_vectors([0,0,1],n)
             m=trimesh.creation.revolve([[.0215,-.012],[.030,-.012],[.0305,.004],[.027,.008],[.0235,.006],[.0225,-.002]],sections=22); m.apply_transform(T); m.apply_translation(p); s.solid(m,'#7d5a35','head'); g=trimesh.creation.icosphere(2,1); g.apply_scale([.0235,.0235,.005]); g.apply_transform(T); g.apply_translation(p); s.solid(g,'#7fb4c0','head','glass')
@@ -109,7 +109,10 @@ def hair(s):
         if L.get('glasses'): wire([(-ex+R*1.04,eY+.002,zz),(-.004,eY+.007,zn if fl else zz+.003),(.004,eY+.007,zn if fl else zz+.003),(ex-R*1.04,eY+.002,zz)],.0015)
         else: wire([(-ex-R,eY-.004,zz-.004),(-ex-R-.008,eY-.06*k,zz-.03),(-.055*k,eY-.13*k,zz-.05)],.0008,'#e2b750')
     if L.get('neck') and s.f:
-        for sd in(-1,1): e=ear if sd>0 else s.v[ears][s.v[ears][:,0]<0]; i=e[e[:,1].argmin()]; m=trimesh.creation.uv_sphere(.0062,count=[8,10]); m.apply_translation(i+[sd*.002,-.005,.002]); s.solid(m,'#ffe9b0','head','pearl')
+        for sd in(-1,1):
+            e=ear if sd>0 else s.v[ears][s.v[ears][:,0]<0]; i=e[e[:,1].argmin()]
+            if fl: yy,zz2=i[1]+.030,i[2]; xs=np.linspace(.04,.12,161); ins=s.hfull(xs,np.full(161,yy),np.full(161,zz2))<0; i=np.array([sd*(xs[ins].max() if ins.any() else abs(i[0]))+sd*.001,yy,zz2])
+            m=trimesh.creation.uv_sphere(.0062,count=[8,10]); m.apply_translation(i+[sd*.002,-.005,.002] if not fl else i); s.solid(m,'#ffe9b0','head','pearl')
 def feather(s,p,d,wd,col):
     d=np.array(d)
     def fn(u,v): t=v; c=[p[i]+d[i]*t for i in range(3)]; w=np.sin(np.minimum(1,v*.92+.06)*np.pi)**.7*wd*(1+np.sin(v*52+u*3)*.07); return c[0]+(u-.5)*2*w+.02*t*t,c[1]+np.abs(u-.5)*w*.5,c[2]-t*t*.02+np.abs(u-.5)*w*.6

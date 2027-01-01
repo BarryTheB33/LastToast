@@ -1,0 +1,4 @@
+// Kurios misijos išduoda šnipą: node tools/ai/ataskaita.cjs [raundų]
+const { Pool, load } = require('./arena.cjs'), G = load(); (async () => { const P = new Pool(+process.env.CPU || 4), n = +process.argv[2] || 900, r = await P.play({ n, spy: [1, 2, 3], snp: [2, 3, 1, 3], off: 700000 }, 25); P.end();
+  const M = {}; for (const m in r.miss) { const k = G.MISSIONS[m].map ? '(salių misijos)' : G.MISSIONS[m].n, q = M[k] = M[k] || [0, 0, 0]; r.miss[m].forEach((v, i) => q[i] += v); }
+  console.log(n + ' raundų, šnipas laimi ' + Math.round(100 * r.w / n) + '%', JSON.stringify(r.how), 'vid. ' + Math.round(r.t / n) + ' s'); for (const [k, q] of Object.entries(M).sort((a, b) => b[1][2] / b[1][1] - a[1][2] / a[1][1])) console.log(k.padEnd(24), 'gauta', q[0], 'atlikta', q[1], 'pagautas po jos', q[2], Math.round(100 * q[2] / q[1]) + '%'); console.log('per klaidą nušauti darė:', JSON.stringify(r.wrong)); })();

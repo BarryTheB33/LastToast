@@ -17,7 +17,7 @@
   try { const o = JSON.parse(localStorage.getItem('tostas.keys') || '{}'); for (const r in DEF) for (const [a] of DEF[r]) { const v = o[r] && o[r][a]; if (Array.isArray(v)) own[r][a] = [0, 1].map(i => typeof v[i] === 'string' && ok(r, a, v[i]) ? v[i] : ''); } } catch (e) { }
   const save = () => { memo = {}; try { localStorage.setItem('tostas.keys', JSON.stringify(own)); } catch (e) { } };
   const name = c => NAME[c] || c.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Skaičių ');
-  const find = (r, c) => { for (const [a] of DEF[r]) { const i = get(r, a).indexOf(c); if (i >= 0) return [a, i]; } return null; };
+  const find = (r, c) => { if (!c) return null; for (const [a] of DEF[r]) { const i = get(r, a).indexOf(c); if (i >= 0) return [a, i]; } return null; };
   // klavišų grupė tekstui: „W A S D“, „1–9“, „Ratukas“; antra vieta rodoma tik kai ją turi visi grupės veiksmai
   const join = L => L.join() === 'WheelUp,WheelDown' ? 'Ratukas' : L.join() === '1,2,3,4,5,6,7,8,9'.replace(/\d/g, 'Digit$&') ? '1–9' : L.map(c => c ? name(c) : '–').join(' ');
   const groups = (r, ids) => { const k = r + ids; return memo[k] = memo[k] || (() => { const L = ids.split(' ').map(a => get(r, a)), a = L.map(q => q[0] || q[1] || ''), o = [a.some(Boolean) ? join(a) : 'nepriskirta']; if (L.every(q => q[0] && q[1])) o.push(join(L.map(q => q[1]))); return o; })(); };

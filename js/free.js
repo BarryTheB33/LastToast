@@ -46,7 +46,7 @@
       if (k === 'list') { const a = has('list'); if (a) return this.use(a); if (!s.there) this.visit('conv'); return; }
       if (k === 'poison' && this.tox) { const a = has('give') || has('closeg'); if (a) return this.use(a); }
       const ids = { pass: ['pass', 'closep'], hand: ['hand', 'closeh'], ident: ['ear'], flirt: ['flirt', 'closer'], bug: ['bug', 'closea'], steal: ['steal'], poison: ['poison', 'order'], phone: ['phone', 'closeph'] }[k] || (TABLE[k] ? [k, 'pick'] : ['spec']); for (const id of ids) { const a = has(id); if (a && a.test === 5) this.fake = (this.fake + 1) % 6; else if (a) return this.use(a); }
-      const w = k === 'poison' && this.tox ? this.prey : this.who(k); if (w) { if (w.path || this.t < j.w) return; j.w = this.t + 1.5; if (k === 'hand' || k === 'ident' && !this.inConv(w)) return; const q = this.pl(w); if (q && q.t === 'conv' && s.place !== q.id) { this.goto(q.id); return; } for (let i = 0; i < 24; i++) { const r = i < 12 ? 1.3 : 2.4, a = i / 12 * Math.PI * 2, x = w.x + Math.sin(a) * r, z = w.z + Math.cos(a) * r; if (this.nav.free(x, z) && hyp(x - s.x, z - s.z) > .5) { this.gotoPoint(x, z); return; } } return; }
+      const w = k === 'poison' && this.tox ? this.prey : this.who(k); if (w) { if (w.path || this.t < j.w) return; j.w = this.t + 1.5; if (k === 'hand') return; const q = this.pl(w); if (q && q.t === 'conv' && s.place !== q.id) { this.goto(q.id); return; } for (let i = 0; i < 24; i++) { const r = i < 12 ? 1.3 : 2.4, a = i / 12 * Math.PI * 2, x = w.x + Math.sin(a) * r, z = w.z + Math.cos(a) * r; if (this.nav.free(x, z) && hyp(x - s.x, z - s.z) > .5) { this.gotoPoint(x, z); return; } } return; }
       this.visit(k);
     }
     visit(k, ok) { // artimiausia tinkama vieta su laisvu lizdu

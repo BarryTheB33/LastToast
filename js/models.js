@@ -113,7 +113,7 @@
       if (a === A.LOUPE) { const k = sst(0, .4, t / (s.k || 1)) * sst(2.5, 2.1, t / (s.k || 1)), m = t * 3; R = [mix(-.12, -.09, k), mix(1.16, 1.1, k), mix(.27, .33, k) + fd]; if (!lb) { L = [mix(w, .03, k) + Math.sin(m) * .012 * k, mix(.9, 1.17, k), mix(.1, .2, k) + fd]; gl = { U: [-.45, .8, .1], D: [-.45, .1, 1] }; } hx = .3 * k; ln = .03 * k; }
       if (a === A.INSPECT) { const k = bump(0, 1.5); R = [-.09, mix(1.16, 1.27, k), .28 + fd]; hx = .24; }
       if (a === A.ORDER) { const k = bump(0, 1.3); R = [-w, mix(.95, 1.5, k), .3]; hx = -.05; }
-      if (a === A.TRAY) { const k = bump(0, .9); L = [.05, mix(1.05, 1.2, k), mix(.3, .52, k)]; ln = .08 * k; }
+      if (a === A.TRAY && !s.mate) { const k = bump(0, .9); L = [.05, mix(1.05, 1.2, k), mix(.3, .52, k)]; ln = .08 * k; }
       if (a === A.REFUSE) { const k = bump(0, .9); if (!s.hold) R = [-w, mix(.95, 1.25, k), .36]; hy = Math.sin(t * 13) * .28 * k; }
       // ---- slapti šnipo judesiai: daiktas paimamas, matomas rankoje ir padedamas į kišenę ----
       const back = a === A.SWAP && s.par >= 10, tk = back ? Math.max(0, 2.6 - t / (s.k || 1)) : t / (s.k || 1), qf = lb ? -1 : 1, base = q => q > 0 ? L : R, set = (q, v) => { if (q > 0) L = v; else R = v; }, pocket = q => [q * (w + .005), .98, .1 + fd], show = q => a === A.TAKE || a === A.STEAL ? [q * (w + .14), 1.24, .27 + fd] : [q * .15, 1.2, .33 + fd], coat = q => [-q * .05, 1.25, .17 + fd]; let item = null, mark = 0, ph = 0;
@@ -173,7 +173,13 @@
         }
         if (H) { if (s.work && !PP) { H[1][0] += Math.sin(T0 * 7) * .02; H[1][1] += Math.sin(T0 * 9.3) * .025; } set(...H); }
       }
-      if (a === A.GIVE) { const k = sst(0, .45, t) * sst(1.15, .7, t); L = [mix(L[0], .06, k), mix(L[1], 1.2, k), mix(L[2], .5, k)]; ln = .06 * k; }
+      // taurė iš rankos į ranką: abu pasisuka vienas į kitą ir suima tą pačią taurę iš priešingų pusių, todėl ji perėjimo metu nepajuda. .6 s – kada taurę perima gavėjas
+      if (s.mate) {
+        const give = a === A.GIVE, k = give ? sst(0, .4, t) * sst(1.15, .74, t) : sst(.05, .45, t) * sst(1.05, .68, t), O = s.mate.root.position, me = this.root.position, to = this.root.worldToLocal(v4.set(O.x, me.y, O.z)), far = Math.hypot(to.x, to.z) || 1, st = Math.max(0, far / 2 - .42) * k;
+        sx = to.x / far * st; sz = to.z / far * st; sy = Math.atan2(to.x, to.z) * k; hy *= 1 - k; lz *= 1 - k; hx = .12 * k; if (!give) L = [w - .04, 1.13 + br, .24 + fd];
+        const o = G.mk.grip[s.dk || s.mate.gdk || 0][this.L.f ? 1 : 0].o, dd = [-.3, 0, .954], B = this.b[1], p = B.worldToLocal(v4.set((O.x + me.x) / 2, 1.1, (O.z + me.z) / 2)).add(B.rp), g = [p.x - dd[0] * o[0] + dd[2] * o[1], p.y - o[2], p.z - dd[2] * o[0] - dd[0] * o[1]]; if (give) this.gdk = s.dk;
+        const b0 = give || lb ? L : [w, .86, .03]; L = b0.map((v, i) => mix(v, g[i], k)); if (k > .25) gl = { U: [0, 1, 0], D: dd };
+      }
       if (a === A.CALL && s.sp) { // telefonas nuo baro prie ausies ir atgal
         const f = near(0, 1.24, .24), q = f[0], b0 = base(q), e = [q * .197, 1.565 * J.sh.y / 1.42, .035]; set(q, way([[0, b0], [.4, f[1]], [.5, f[1]], [.95, e], [1.8, e], [2.25, f[1]], [2.35, f[1]], [2.6, b0]])); ln = .06 * (bump(.1, .8) + bump(1.95, 2.55)); const c = sst(.6, .95, tk) * sst(2.1, 1.8, tk); lz -= q * .03 * c; hx = -.02; if (s.work) hx += Math.sin(T0 * 6) * .03 * c; if (tk > .45 && tk < 2.3) item = ['phone', q]; ph = c;
       }

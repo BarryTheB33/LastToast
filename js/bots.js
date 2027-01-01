@@ -17,7 +17,7 @@
         { end: 1, t: L => L.h.pp ? 'Šį kartą kitas snaiperis sutiks.' : `Kitas snaiperis nesutiko, todėl jums 5 s pauzė. Po jos siūlykite dar kartą: dabar jis sutiks ir bus šaunama. Šnipas yra ${L.nm(L.s.spy.id)}.`, tick: L => L.vote(1) }] },
     spt: {
       n: 'Spoteris', role: 'sniper', R: { spy: 'ai', snp: BOT.snp, prv: BOT.prv, spt: 'me' }, cfg: { spot: 1, prov: 1 }, st: [
-        { t: 'Jūs – spoteris: nešaunate, bet aiškiai matote visą salę. Apsidairykite: tempkite vaizdą.', ok: L => L.for(2) && !!L.looked() },
+        { t: 'Jūs – spoteris: nešaunate, bet matote visą salę. Apsidairykite: tempkite vaizdą.', ok: L => L.for(2) && !!L.looked() },
         { t: 'Paspauskite svečią ir ratuke – „Sekti“, arba paspauskite jo portretą apačioje. Svečias bus apvestas geltonai. Snaiperiai nemato, ką sekate.', ok: L => L.h.sp.f >= 0 },
         { t: 'Paspauskite svečią ir pasirinkite ženklą. Šnipo ikona geltona – gal šnipas, raudona – tikrai šnipas. Kita ikona – provokatorius, taip pat gal arba tikrai.', ok: L => L.h.sp.at > L.t0 && !!L.h.sp.s && L.h.sp.s[0] === 'g' },
         { t: L => `Ženklas matomas 5 s, o jam dingus prasideda 10 s pauzė. Snaiperis jau žiūri į jūsų parodytą svečią. ${L.s.t < L.h.sp.at + 15 ? 'Palaukite pauzės pabaigos.' : 'Dabar parodykite vietą: paspauskite baltą tašką ir pasirinkite „?“ arba „!“.'}`, ok: L => L.h.sp.at > L.t0 && !!L.h.sp.s && L.h.sp.s[0] === 'p' },
@@ -91,7 +91,7 @@
     }
     // kito snaiperio siūlymas: sutinka, jei ir pats įtaria. Kiekvienas siūlymas šiek tiek įtikina
     votes() {
-      const h = this.h, s = this.s, q = h.pp, D = G.AI.crew.duo; if (!q) { if (this.ppk && h.nx && h.nx.k === this.ppk[0] && this.br[h.nx.k]) { const b = this.br[h.nx.k]; if (b.sus[this.ppk[1]] > 0) b.sus[this.ppk[1]] *= D.no; } this.ppk = ''; return; }
+      const h = this.h, s = this.s, q = h.pp, D = G.AI.crew.duo; if (!q) { if (this.ppk && h.wait(this.ppk[0]) > 0 && this.br[this.ppk[0]]) { const b = this.br[this.ppk[0]]; if (b.sus[this.ppk[1]] > 0) b.sus[this.ppk[1]] *= D.no; } this.ppk = ''; return; }
       const k = q.k === 'snp' ? 'sn2' : 'snp', b = this.br[k]; if (!this.ppk) { this.ppk = [q.k, q.g]; this.vt = s.t + (h.rest < 10 ? 1 : 2.5 + Math.random() * 2); if (b) { b.add(q.g, this.need(b) * D.ask); b.focus = q.g; b.next = s.t + 6; } } if (!b || s.t < this.vt) return;
       const v = b.sus[q.g], top = b.sus.filter(x => x > v).length; const hu = bot(h.roles[q.k]) ? 1 : .5, ok = v > this.need(b) * (h.rest < 20 ? D.late : D.yes) * hu || v > this.need(b) * D.top * hu && !top; /* žmogumi pasitiki labiau */ this.say(k, 'vt', ok !== Math.random() < this.lk(k).err * .6 ? 1 : 0, q.g);
     }

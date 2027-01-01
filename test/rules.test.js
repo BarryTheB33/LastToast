@@ -72,7 +72,7 @@ T('„Atsistoti šalia“ nuveda prie įvardyto žmogaus, o ne prie kitos misijo
     const s = mk(700 + i, i % 12), p = s.map.places.find(p => p.t === 'conv'), w = W(s), oth = [s.g[0], s.target, s.contact].find(g => g !== w), A4 = s.g.filter(g => g.id && !g.staff && ![s.spy, w, oth].includes(g));
     s.m = { bug: { p: 0, done: false }, flirt: { p: 0, done: false }, pass: { p: 0, done: false }, ...(id === 'closeg' ? { poison: { p: 0, done: false } } : {}) }; if (id === 'closeg') s.tox = 1;
     for (const g of s.g) if (g.place === p.id) { g.place = -1; g.slot = -1; g.there = false; g.x = 50 + g.id; } for (const [g, k] of [[oth, 0], [A4[0], 1], [w, 2], [s.spy, 4]]) { const q = p.slots[k]; Object.assign(g, { place: p.id, slot: k, there: true, x: q.x, z: q.z, yaw: q.yaw, path: null, plan: [{ w: 99 }], hold: 0, drink: 0, busy: 0 }); } if (id === 'closeg') { s.spy.drink = 1; }
-    s.t = 1; const a = s.offers().find(a => a.id === id); assert(a, 'nėra mygtuko ' + id); s.do(id); assert([1, 3].includes(s.spy.slot), id + ' nuvedė į ' + s.spy.slot);
+    s.t = 1; const a = s.offers().find(a => a.id === id); assert(a, 'nėra mygtuko ' + id); assert.strictEqual(a.n, 'Atsistoti šalia ' + { closer: 'simpatijos', closep: 'ryšininko', closea: 'ambasadoriaus', closeg: 'taikinio' }[id]); s.do(id); assert([1, 3].includes(s.spy.slot), id + ' nuvedė į ' + s.spy.slot);
   }
 });
 T('kompiuterio šnipui taisyklės nepasikeitė: jis dirba tik pokalbio rate', () => { const s = new G.Sim(77, { ...G.DEFAULT_CFG, map: 0 }, { aiSpy: 2 }); for (let i = 0; i < 5000 && !s.over; i++) { s.tick(1 / 30); for (const a of s.actions()) assert(!/^Prieiti/.test(a.n)); } });

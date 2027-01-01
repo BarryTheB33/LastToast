@@ -502,8 +502,8 @@
       const T = (id, m, n, lock = s.hold ? this.busyL(s) : 0) => { if (M(m) && ready) add(id, n, m, lock || 1); };
       if (M('list') && ready && s.there && !s.path && !this.move && !this.offer && !this.hail && !(this.waiter.st === 'arrive' && this.waiter.to === s.id) && !this.tox) add('hail', 'Pakviesti padavėją', null, s.hold >= 20 || s.hold && s.drink ? 2 : 0); // tik kol reikia sąrašo
       if (this.offer && this.offer.to === s.id) { T('list', 'list', 'Nugvelbti svečių sąrašą', this.busyL(s)); if (!this.busyL(s)) add('take', 'Paimti gėrimą'); add('refuse', 'Atsisakyti'); }
-      const still = !s.path && !this.move, C = this.contact, F = this.target, B = this.g[0], go = (id, m, w, back) => { if (!M(m) || !still) return; const here = s.there && s.place === w.place && s.place >= 0, k = here && this.wantSlot(p, w) !== undefined || this.wayTo(w, back); if (k) add(id, (here ? 'Atsistoti šalia' : 'Prieiti') + (w !== B ? ': ' + w.L.n : here ? ' ambasadoriaus' : ' prie ambasadoriaus'), m); };
-      if (this.meets(s, C)) T('hand', 'hand', 'Paduoti pinigus'); else if (M('hand') && still && C.there && this.nextTo(C) >= 0) add('closeh', 'Atsistoti šalia: ' + C.L.n, 'hand');
+      const still = !s.path && !this.move, C = this.contact, F = this.target, B = this.g[0], go = (id, m, w, back) => { if (!M(m) || !still) return; const here = s.there && s.place === w.place && s.place >= 0, k = here && this.wantSlot(p, w) !== undefined || this.wayTo(w, back); if (k) add(id, (here ? 'Atsistoti šalia ' : 'Prieiti prie ') + { bug: 'ambasadoriaus', pass: 'ryšininko', flirt: 'simpatijos', poison: 'taikinio' }[m], m); };
+      if (this.meets(s, C)) T('hand', 'hand', 'Paduoti pinigus'); else if (M('hand') && still && C.there && this.nextTo(C) >= 0) add('closeh', 'Atsistoti šalia ryšininko', 'hand');
       if (still) {
         if (this.near(s, C)) T('pass', 'pass', 'Pašnibždėti slaptažodį', 0); else go('closep', 'pass', C);
         if (this.t > this.flirtCd) { if (this.near(s, F)) T('flirt', 'flirt', 'Sužavėti: ' + F.L.n, s.there && s.place === F.place ? this.handTo(s, F) : s.drink && s.hold ? 2 : 0); else go('closer', 'flirt', F); }

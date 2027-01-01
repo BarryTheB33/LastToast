@@ -4,8 +4,8 @@
 (function () {
   const G = window.G, rid = () => Math.random().toString(36).slice(2, 12);
   const obj = v => v && typeof v === 'object' && !Array.isArray(v), wait = ms => new Promise(r => setTimeout(r, ms));
-  const free = (m, has) => { const on = m.ph && m.ph !== 'lobby' ? 1 : 0; return { cfg: m.cfg || 0, on, ai: on && (m.spy === 'ai' || m.snp === 'ai') ? 1 : 0, free: ['spy', 'snp', ...(m.cfg && m.cfg.duo ? ['sn2'] : [])].filter(k => !has(m[k])).slice(Array.isArray(m.rn) ? m.rn.length : 0) }; };
-  const clean = (code, i) => ({ code, cfg: i.cfg, n: String(i.n || 'Svečias').slice(0, 18), c: +i.c | 0, max: +i.max | 0, lock: !!i.lock, on: !!i.on, ai: !!i.ai, free: ['spy', 'snp', 'sn2'].filter(k => Array.isArray(i.free) && i.free.includes(k)) });
+  const free = (m, has) => { const on = m.ph && m.ph !== 'lobby' ? 1 : 0; return { cfg: m.cfg || 0, on, ai: on && (m.spy === 'ai' || m.snp === 'ai') ? 1 : 0, free: G.rolesOn(m.cfg).filter(k => !has(m[k]) && !(k === 'prv' && on && !m.cfg.pr)).slice(Array.isArray(m.rn) ? m.rn.length : 0) }; };
+  const clean = (code, i) => ({ code, cfg: i.cfg, n: String(i.n || 'Svečias').slice(0, 18), c: +i.c | 0, max: +i.max | 0, lock: !!i.lock, on: !!i.on, ai: !!i.ai, free: G.ROLES.filter(k => Array.isArray(i.free) && i.free.includes(k)) });
   class Claude {
     static async make() { const c = window.claude; if (!c || !c.use) return null; const r = await Promise.race([c.use('room'), new Promise(s => setTimeout(() => s(null), 60000))]).catch(() => null); return r ? new Claude(r) : null; }
     constructor(r) { this.r = r; this.kind = 'claude'; }
@@ -17,7 +17,7 @@
     // kambarių sąrašas: savininkai papildomai prisijungia prie bendro kambario ir jame paskelbia savo žaidimą
     advert(code) {
       const my = this.ad = {}, off = () => this.ad !== my; let was = '';
-      (async () => { const d = await this.r.join('tostas-sarasas'); if (off()) return d.leave().catch(() => { }); my.d = d; const tell = () => { const D = (this.list || []).filter(p => p.me)[0], m = D && obj(D.d.m) ? D.d.m : null, x = m && { code, n: String(D.d.n || '').slice(0, 18), c: this.list.length, max: (m.cfg && m.cfg.duo ? 3 : 2) + 2, ...free(m, id => this.list.some(p => p.id === id)) }, t = JSON.stringify(x); if (x && t !== was) { was = t; d.presence({ r: x }).catch(() => { was = ''; }); } }; my.t = setInterval(tell, 1000); tell(); })().catch(e => console.warn('sąrašas', e));
+      (async () => { const d = await this.r.join('tostas-sarasas'); if (off()) return d.leave().catch(() => { }); my.d = d; const tell = () => { const D = (this.list || []).filter(p => p.me)[0], m = D && obj(D.d.m) ? D.d.m : null, x = m && { code, n: String(D.d.n || '').slice(0, 18), c: this.list.length, max: G.rolesOn(m.cfg).length + 2, ...free(m, id => this.list.some(p => p.id === id)) }, t = JSON.stringify(x); if (x && t !== was) { was = t; d.presence({ r: x }).catch(() => { was = ''; }); } }; my.t = setInterval(tell, 1000); tell(); })().catch(e => console.warn('sąrašas', e));
     }
     async rooms(found) {
       if (this.busy) await this.busy.catch(() => { });

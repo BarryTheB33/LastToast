@@ -74,7 +74,10 @@
   };
   // ---------- simuliacija ----------
   const SECRET = [A.FILM, A.WAVE, A.WHISPER, A.FLIRT, A.BUG, A.LOUPE, A.PRINT, A.SWAP, A.LIST, A.TAKE, A.STEAL, A.POISON, A.CALL, A.HAND]; // prie šių judesių siunčiami papildomi duomenys pozai
-  const FIXED = new Set(['seed', 'cfg', 'map', 'looks', 'missions', 'v', 'only', 'r', 'nav', 'waiter', 'spy', 'contact', 'target', 'prey', 'g', 'mini', 'events']); // atkuriama iš raundo sėklos arba perkeliama atskirai
+  const FIXED = new Set(['seed', 'cfg', 'map', 'looks', 'missions', 'v', 'only', 'r', 'nav', 'waiter', 'spy', 'contact', 'target', 'prey', 'g', 'mini', 'events', 'pm', 'ex', 'xn', 'pv', 'acting']);
+  // Provokatorius – antras šnipo pusės žaidėjas. Jo būsena laikoma atskirai (pv) ir veiksmui sukeičiama su šnipo (as), todėl vaikšto ir dirba lygiai tuo pačiu kodu; misijas tik suvaidina (mime)
+  const ACTF = ['spy', 'missions', 'm', 'mini', 'move', 'after', 'missCd', 'inspected', 'flirtCd', 'film', 'tox', 'fake', 'aiSpy', 'watchCd', 'target', 'contact', 'prey', 'specAt', 'sigCd'], NOBODY = { id: -9, x: 999, z: 999, yaw: 0, there: false, place: -9, slot: -9, busy: 0, L: { n: '' } };
+  const CUFF_T = 1.3, CUFF_W = 2; // rankogalio judesio trukmė ir pauzė prieš jį
   class Sim {
     constructor(seed, cfg, opt = {}) {
       this.seed = seed; this.cfg = cfg; Object.assign(this, G.makeParty(seed, cfg));
@@ -108,7 +111,52 @@
         for (let i = 0; i < 5; i++) { this.choose(g); const e = g.path && g.path[g.path.length - 1]; if (e && hyp(e.x - g.x, e.z - g.z) > 1.6) break; } g.last = [];
         if (r() < .35) this.pour(g, 1 + r.int(3)); if (g.path && g.path.length) g.yaw = Math.atan2(g.path[0].x - g.x, g.path[0].z - g.z);
       }
+      this.acting = null; this.pv = null; this.cuffT = 0; this.cuffQ = 0; this.cuffed = 0;
+      if (cfg.pr && !this.only) { // provokatorius valdo ryšininką, o kai ryšininko raunde nėra – paprastą svečią
+        const q = G.rng((Math.floor(pv) ^ 0x1b873593) >>> 0), m = {}; for (const id of this.pm) m[id] = { p: 0, done: false, t: 0 }; const T = sh.slice(4).filter(g => !this.cand.includes(g.id)), g = this.contact;
+        this.pv = { spy: g, missions: this.pm, m, mini: null, move: null, after: [], missCd: 0, inspected: {}, flirtCd: 0, film: -1, tox: 0, fake: q.int(6), aiSpy: 0, watchCd: 1e9, target: q.pick(T.length ? T : [this.prey]), contact: NOBODY, prey: NOBODY, specAt: 0, sigCd: 0, on: 1, cuff: 0, used: 0, met: 0, see: 0 }; g.plan = []; if (g.path) g.path = g.path.slice();
+      }
     }
+    // ---------- provokatorius ----------
+    of(g) { const v = this.pv; return g === this.spy ? this : v && v.on && g === v.spy ? v : null; } // kieno svečias: šnipo, provokatoriaus ar niekieno
+    human(g) { const v = this.pv, R = this.acting || this; return !!g.spy && !R.aiSpy || !!v && !!v.on && g === v.spy; } // svečią valdo žmogus
+    as(fn) { // fn įvykdoma provokatoriaus vardu
+      const v = this.pv; if (!v || !v.on || this.acting) return; const o = {}; for (const k of ACTF) { o[k] = this[k]; this[k] = v[k]; } this.acting = o;
+      try { return fn(); } finally { for (const k of ACTF) { v[k] = this[k]; this[k] = o[k]; } this.acting = null; }
+    }
+    // misija tik suvaidinama: pėdsako nepaliekančios – visu judesiu, kitos – kaip šnipui nutraukus darbą; statulėlė paslepiama atgal ta pati
+    mime(id, o, q, act, k) {
+      const s = this.spy, x = this.m[o.m], v = o.m === 'flirt' ? (q === 2 ? .5 : .34) : o.m === 'film' ? .5 : 1; q = Math.max(1, q);
+      if (id === 'inspect') { act(A.LOUPE, k); this.inspected[s.st] = 1; } else if (id === 'print') act(A.PRINT, k); else if (id === 'phone') act(A.CALL, k); else if (id === 'flirt') { act(A.FLIRT, 1, this.target.id); this.flirtCd = this.t + 13; }
+      else if (o.m === 'signal') act(A.WAVE, k, 0, 0); else if (o.m === 'tune') act(A.TAKE, k, this.spI(o.m));
+      else if (id === 'swap') { s.touch = this.fake + 10; s.par = k; s.end = s.busy = this.t + 1.3 * k; }
+      else { s.act = A.IDLE; s.end = this.t; s.busy = this.t + .3; if (id === 'filmget') { this.film = s.hold - 1; s.film = 1; } if (id === 'filmput') s.film = 0; }
+      x.p = Math.min(1, x.p + v); if (x.p >= .999) { x.done = true; x.t = this.t; } this.pv.cuff = this.t + .05 + Math.random() * (CUFF_W - .05); return true;
+    }
+    pvTick(dt) {
+      const v = this.pv; if (!v || !v.on) return; this.as(() => { this.miniTick(); this.runAfter(dt); }); const g = v.spy;
+      if (v.cuff && !v.mini && this.t >= v.cuff && this.t >= g.busy && !v.after.length) { v.cuff = 0; this.setAct(g, A.CUFF, CUFF_T); }
+    }
+    // kada galima pakeisti svečią: '' – galima; half – dar pirma raundo pusė; used – jau pakeista; block – pirma šnipas turi jį atpažinti; busy – baigiamas veiksmas
+    get pvWhy() {
+      const v = this.pv; if (!v || !v.on || v.used || this.over) return 'used'; if (this.t < this.cfg.time / 2) return 'half'; if (!this.pvTo().length) return 'block';
+      const g = v.spy; return v.mini || v.cuff || v.after.length || this.t < g.busy || this.sig || g === this.waiterTarget() || this.mini && this.mini.who === g ? 'busy' : '';
+    }
+    pvTo() {
+      const v = this.pv, C = Object.values(this.crew || {}).map(c => c.g), ok = g => g.id && !g.staff && !g.dead && g !== this.spy && g !== v.spy && !C.includes(g.id) && !(this.mini && this.mini.who === g) && g !== this.waiterTarget() && !(this.gv && this.gv.indexOf(g.id) >= 0 && this.gv.indexOf(g.id) < 2);
+      if (this.m.ident) return this.cand.map(i => this.g[i]).filter(g => ok(g) && g !== this.contact && (this.m.ident.done || !this.ruled[g.id]));
+      return this.g.filter(g => ok(g) && g !== this.target && g !== this.prey && g !== v.target);
+    }
+    pvFree(g) { // svečią toliau valdo žaidimas: ką laiko rankoje, pirma padeda
+      g.ord = null; g.alone = 0; g.plan = []; if (g.hold >= G.HOLD_STATUE) g.plan = [{ w: 1 }, { a: A.REACH, d: .8, fn: ['put'] }, { w: 2 }]; else if (g.there) this.planAt(g, this.map.places[g.place], true);
+    }
+    pvTake(g) { const v = this.pv, s = g.plan[0]; v.spy = g; v.after = s && s.fired && s.fn && s.fn[0] !== 'pull' ? [{ fired: 1, fn: s.fn }] : []; v.move = null; g.plan = []; g.ord = null; g.alone = 0; g.film = 0; }
+    pvChange() {
+      if (this.pvWhy) return false; const v = this.pv, old = v.spy, L = this.pvTo(), g = L[Math.floor(Math.random() * L.length)], f = old.film; this.pvTake(g); v.used = 1; v.see = 0; g.film = f; old.film = 0;
+      if (this.m.ident && !this.m.ident.done) this.contact = g; this.pvFree(old); return true; // iki susitikimo ryšininko rolė eina kartu, po jo ryšininkas lieka senasis svečias
+    }
+    // žmogus išėjo – svečias lieka žaidimui; atėjo – perima tą patį svečią
+    setPv(on) { const v = this.pv; if (!v || !!v.on === !!on) return; if (!on) { this.as(() => { this.quit(); this.steer(null); this.cut(); }); const g = v.spy, a = v.after[0]; v.on = 0; v.cuff = 0; v.after = []; this.pvFree(g); if (a) g.plan.unshift({ ...a, fired: 1 }); } else { v.on = 1; this.pvTake(v.spy); if (v.film >= 0 && v.m.film && !v.m.film.done) v.spy.film = 1; /* pusiau atlikta misija tęsiama */ } }
     newFake() { const n = k => this.statues.filter(q => q === k).length, L = [0, 1, 2, 3, 4, 5], m = Math.min(...L.map(n)), F = L.filter(k => n(k) === m), r = G.rng((this.num[0] * 100 + this.num[1] * 10 + this.num[2] + 1) * 7919 + Math.floor((this.t || 0) * 30)); return F[r.int(F.length)]; } // klastotės forma šiam raundui: jei įmanoma, tokia, kokios ant stalų nėra
     rndPoint() { for (; ;) { const x = (this.r() - .5) * this.map.w, z = (this.r() - .5) * this.map.d; if (this.nav.free(x, z, .5)) return { x, z }; } }
     ev(k, d = {}) { const e = { i: ++this.evn, t: +this.t.toFixed(2), k, ...d }; this.events.push(e); if (this.events.length > 200) this.events.shift(); return e; }
@@ -148,15 +196,16 @@
     page(v) { const m = this.mini; if (m && m.id === 'filmget') this.spy.pg = ((this.spy.pg >> 1) + 1 << 1) + (v ? 1 : 0); } // šnipas perverčia lapą; v – ar jame mikrofilmas
     note(n) { const m = this.mini; if (m && m.o.m === 'tune' && n >= 0 && n < 7) this.ev('note', { n: Math.floor(n) }); } // pianino nata girdima visiems; kas skambina, nepranešama
     jamTick() { for (const g of this.g) { if (!g.tn) continue; if (g.act !== A.TAKE || !g.pb || !g.tn.length) { g.tn = null; continue; } while (g.tn.length && this.t >= g.tn[0][0]) this.ev('note', { n: g.tn.shift()[1] }); } }
-    quit() { const s = this.spy; if (!this.mini) return false; this.mini = null; s.act = A.IDLE; s.end = this.t; s.busy = this.t + .3; this.missCd = this.t + 1.2; return true; }
-    setAct(g, a, dur) { if (g.rh && ![A.BUG, A.FLIRT, A.WHISPER, A.LAUGH, A.WATCH, A.RADIO].includes(a)) g.rh = 0; g.act = a; g.an = (g.an + 1) % 10; g.end = this.t + dur; g.busy = this.t + dur; }
-    go(g, x, z) { const L = this.nav.path(g.x, g.z, x, z, this.g.filter(o => o !== g && !o.path && !(o === this.spy && this.move) && hyp(o.x - x, o.z - z) > .3)); g.path = L.length ? L : [{ x, z }]; g.stuck = 0; g.rp = this.t; }
+    quit() { const s = this.spy; if (!this.mini) return false; this.mini = null; s.act = A.IDLE; s.end = this.t; s.busy = this.t + .3; if (this.acting) this.pv.cuff = this.t + .05 + Math.random() * (CUFF_W - .05); else { this.missCd = this.t + 1.2; this.cuffCan(); } return true; }
+    cuffCan() { if (this.cfg.pr && !this.cuffed) { this.cuffT = this.t + CUFF_W; if (this.aiSpy && this.r() < .25) { this.cuffed = this.cuffQ = 1; this.cuffT = 0; } } } // po kiekvieno minižaidimo šnipas 2 s gali apsimesti provokatoriumi – pasitaisyti rankogalį
+    setAct(g, a, dur) { if (g.rh && ![A.BUG, A.FLIRT, A.WHISPER, A.LAUGH, A.WATCH, A.RADIO, A.CUFF].includes(a)) g.rh = 0; g.act = a; g.an = (g.an + 1) % 10; g.end = this.t + dur; g.busy = this.t + dur; }
+    go(g, x, z) { const L = this.nav.path(g.x, g.z, x, z, this.g.filter(o => o !== g && !o.path && !((this.of(o) || {}).move) && hyp(o.x - x, o.z - z) > .3)); g.path = L.length ? L : [{ x, z }]; g.stuck = 0; g.rp = this.t; }
     walkTo(g, p, want) { if (g.place >= 0) this.leave(g); if (!this.reserve(g, p, want)) return false; const s = p.slots[g.slot]; this.go(g, s.x, s.z); return true; }
     pl(g) { return g.there ? this.map.places[g.place] : null; }
     // Atidėti veiksmai yra duomenys, ne funkcijos: taip vykstantį raundą galima perkelti kitam kompiuteriui
     run(g, o) {
       switch (o[0]) {
-        case 'put': this.putStatue(g); break; case 'pick': g.st = o[1]; g.hold = G.HOLD_STATUE + this.statues[o[1]]; break; case 'hold': g.hold = o[1]; break; case 'drink': this.pour(g); break; case 'film': g.film = o[1]; if (o[1]) this.setAct(g, A.POCKET, .8); break; // iškart į kišenę
+        case 'put': this.putStatue(g); break; case 'pull': break; case 'pick': g.st = o[1]; g.hold = G.HOLD_STATUE + this.statues[o[1]]; break; case 'hold': g.hold = o[1]; break; case 'drink': this.pour(g); break; case 'film': g.film = o[1]; if (o[1]) this.setAct(g, A.POCKET, .8); break; // iškart į kišenę
         case 'list': this.pour(g); this.endOffer(); break; case 'swap': this.statues[o[1]] = o[2]; g.hold = G.HOLD_STATUE + o[2]; break; case 'goto': this.goto(o[1], o[2] === null ? undefined : o[2]); break; case 'point': this.gotoPoint(o[1], o[2]); break;
       }
     }
@@ -164,11 +213,11 @@
     setAi(lv) { const s = this.spy; this.quit(); this.steer(null); this.move = null; this.cut(); s.plan = []; this.aiSpy = lv; this.nextAi = this.t + 5; }
     dump(full) { // full – be apvalinimo (testams)
       const o = {}; for (const k of Object.keys(this)) if (!FIXED.has(k)) o[k] = this[k]; o.events = this.events.slice(-8); o.mini = this.mini ? { ...this.mini, who: this.mini.who ? this.mini.who.id : -1 } : null; o.g = this.g.map(({ L, id, ...q }) => q);
-      return { seed: this.seed, cfg: this.cfg, r: this.r.state(), s: [this.spy.id, this.contact.id, this.target.id, this.prey.id], o: JSON.parse(JSON.stringify(o, (k, v) => !full && typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e4) / 1e4 : v)) };
+      return { seed: this.seed, cfg: this.cfg, r: this.r.state(), s: [this.spy.id, this.contact.id, this.target.id, this.prey.id], ...(this.pv ? { pv: JSON.parse(JSON.stringify({ ...this.pv, spy: this.pv.spy.id, target: this.pv.target.id, contact: 0, prey: 0, mini: this.pv.mini ? { ...this.pv.mini, who: this.pv.mini.who ? this.pv.mini.who.id : -1 } : null })) } : {}), o: JSON.parse(JSON.stringify(o, (k, v) => !full && typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e4) / 1e4 : v)) };
     }
     static load(d) {
       const s = new Sim(d.seed, d.cfg), { g, mini, ...o } = d.o; s.r.state(d.r); s.g.forEach((q, i) => { const { L, id } = q; for (const k of Object.keys(q)) delete q[k]; Object.assign(q, { id, L }, g[i]); const w = q.path && q.path[0]; if (w && q.bn && w.x === q.bn.x && w.z === q.bn.z) q.bn = w; });
-      Object.assign(s, o); [s.spy, s.contact, s.target, s.prey] = d.s.map(i => s.g[i]); s.mini = mini ? { ...mini, who: s.g[mini.who] || null } : null; return s;
+      Object.assign(s, o); [s.spy, s.contact, s.target, s.prey] = d.s.map(i => s.g[i]); s.mini = mini ? { ...mini, who: s.g[mini.who] || null } : null; s.pv = d.pv ? { ...d.pv, spy: s.g[d.pv.spy], target: s.g[d.pv.target], contact: NOBODY, prey: NOBODY, mini: d.pv.mini ? { ...d.pv.mini, who: s.g[d.pv.mini.who] || null } : null } : null; s.acting = null; return s;
     }
     putStatue(g) { g.hold = 0; g.st = -1; }
     // Šnipo veiksmų pabaigos: daiktas rankoje pasikeičia judesiui pasibaigus, lygiai kaip botų
@@ -212,6 +261,7 @@
     sigTick() {
       const q = this.sig, c = this.contact; if (!q || this.t < q.t + 1.05) return; const here = q.ids.includes(c.id) && c.there && c.place === q.p && !c.dead; if (here && this.t < c.busy && this.t < q.t + 3) return; this.sig = null;
       if (!here) { let n = 0; for (const i of q.ids) if (i !== c.id) { this.ruled[i] = 1; n++; } if (n) this.ev('noid'); return; }
+      if (this.pv && this.pv.on && c === this.pv.spy) { this.as(() => this.quit()); this.pv.met = this.pv.see = 1; } // ryšininkas – provokatorius: abu sužino, kas kitas
       this.setAct(c, A.NOD, .95); const x = this.m.ident; x.p = 1; x.done = true; x.t = this.t; this.log.push([+this.t.toFixed(1), 'ident', 1]); this.missCd = this.t + 1.5; this.ev(this.missions.includes('ident') ? 'mission' : 'who', { m: 'ident', g: c.id });
     }
     open(k) { return !!this.m[k] && !this.m[k].done; }
@@ -242,7 +292,7 @@
     // Stebėtojo svečias: parenka žaidimas (niekada ne šnipas, ryšininkas ar simpatija), po kiekvieno veiksmo – pauzė.
     // Kol stebėtojas nieko neliepia, svečias elgiasi pats, todėl iš šalies nuo kitų nesiskiria.
     crewOf(who) {
-      const C = this.crew = this.crew || {}; if (C[who]) return C[who]; const u = new Set(Object.values(C).map(c => c.g)), L = this.g.filter(g => !g.staff && g.id && !g.spy && g !== this.contact && g !== this.target && !(this.m.poison && g === this.prey) && !(this.m.ident && this.cand.includes(g.id)) && !g.dead && !u.has(g.id));
+      const C = this.crew = this.crew || {}; if (C[who]) return C[who]; const u = new Set(Object.values(C).map(c => c.g)), L = this.g.filter(g => !g.staff && g.id && !g.spy && g !== this.contact && g !== this.target && !(this.pv && g === this.pv.target) && !(this.m.poison && g === this.prey) && !(this.m.ident && this.cand.includes(g.id)) && !this.human(g) && !g.dead && !u.has(g.id));
       return L.length ? C[who] = { g: L[Math.floor(Math.random() * L.length)].id, t: 0 } : null;
     }
     crewSwap(who) { const c = this.crew && this.crew[who]; if (!c || this.over || this.t < c.t) return; this.g[c.g].ord = null; const was = c.g; delete this.crew[who]; for (let i = 0; i < 6; i++) { const n = this.crewOf(who); if (!n || n.g !== was) break; delete this.crew[who]; } if (this.crew[who]) this.crew[who].t = +(this.t + G.CREW_WAIT).toFixed(1); }
@@ -294,7 +344,7 @@
       if (g.hold && g.hold < 20 && !this.busyL(g) && r() < dt / (this.pl(g) && this.pl(g).t === 'shelf' ? 1.6 : 6)) { this.setAct(g, A.READ, 1.15); return; } // knygas varto visi
       if (g.drink && !g.hold && !g.rh && r() < dt / 40) { g.rh = 1; g.rht = this.t + r.range(3, 9); } // taurę į kitą ranką perima ir paprasti svečiai
       if (r() < dt / 9 && g.hold < 20 && !(g.hold && g.drink) && this.canWatch(this.pl(g))) { this.lookWatch(g); return; }
-      const p = this.pl(g); if (p && p.t === 'conv' && g.drink === 1 && g !== this.spy && !this.gv && r() < dt / 70) { const n = this.present(p).find(o => o !== g && o.id && o !== this.spy && !o.staff && !o.drink && this.t >= o.busy && o !== this.waiterTarget() && !(this.mini && this.mini.who === o) && this.beside(g, o)); if (n) { this.give(g, n, 0); return; } } // taurę perduoda ir paprasti svečiai
+      const p = this.pl(g); if (p && p.t === 'conv' && g.drink === 1 && g !== this.spy && !this.gv && r() < dt / 70) { const n = this.present(p).find(o => o !== g && o.id && o !== this.spy && !this.human(o) && !o.staff && !o.drink && this.t >= o.busy && o !== this.waiterTarget() && !(this.mini && this.mini.who === o) && this.beside(g, o)); if (n) { this.give(g, n, 0); return; } } // taurę perduoda ir paprasti svečiai
       if (p && p.t === 'conv' && !g.hold) { if (r() < dt / 30) this.setAct(g, A.LAUGH, 1.6); else if (r() < dt / 75) this.setAct(g, A.PAT, 1.1); }
     }
     // taurės perdavimas: [kas, kam, kada, ar su nuodais, etapas]. Gavęs svečias iškart atsigeria, apnuodytas po 5 s susmunka
@@ -305,7 +355,7 @@
     }
     fall(g) {
       if (this.offer && this.offer.to === g.id) this.endOffer(); this.leave(g); g.path = null; g.ord = null; g.plan = []; g.hold = 0; g.drink = 0; g.dead = 1; g.act = A.DEAD; g.an = (g.an + 1) % 10; g.end = g.busy = 1e9; this.ev('dead', { g: g.id });
-      for (const o of this.g) if (o !== g && !o.dead && !o.staff && !o.path && this.t >= o.busy && !(this.mini && (o === this.spy || o === this.mini.who)) && hyp(o.x - g.x, o.z - g.z) < 2.4) this.setAct(o, A.PANIC, 1.3); // greta stovintys krūpteli
+      for (const o of this.g) if (o !== g && !o.dead && !o.staff && !o.path && this.t >= o.busy && !(this.mini && (o === this.spy || o === this.mini.who)) && !(this.of(o) || {}).mini && hyp(o.x - g.x, o.z - g.z) < 2.4) this.setAct(o, A.PANIC, 1.3); // greta stovintys krūpteli
     }
     victim() { // apnuodyta taurė skirta tik raundo pradžioje parinktam svečiui
       const s = this.spy, g = this.prey; return g.dead || g.path || this.t < g.busy && g.act !== A.WHISPER && g.act !== A.READ || g === this.waiterTarget() || !this.near(s, g) ? null : g;
@@ -352,25 +402,25 @@
     }
 
     // ---------- padavėjas ----------
-    get handsFull() { return !!this.mini && this.mini.id !== 'list' || this.t < this.spy.busy; } // šnipas dirba: padavėjas prie jo neina
+    full(g) { const K = this.of(g); return !!K && (!!K.mini && K.mini.id !== 'list' || this.t < g.busy); } // šnipas dirba: padavėjas prie jo neina
     waiterTick(dt) {
       const w = this.waiter; if (w.path) return;
       if (w.wait > 0) { if (w.st === 'pick' && !this.offer && this.g.some(q => q !== w && !q.path && hyp(q.x - w.x, q.z - w.z) < .5)) { for (let i = 0; i < 12; i++) { const p = this.rndPoint(); if (!this.map.places.some(o => o.slots.some(q => hyp(q.x - p.x, q.z - p.z) < .6))) { this.go(w, p.x, p.z); return; } } } w.wait -= dt; return; } // nestovi kitame žmoguje
       if (w.st === 'pick') {
-        const o = this.g.filter(g => g !== w && g.there && !g.path && g.hold < 20 && !(g === this.spy && this.handsFull) && this.t - g.lastOffer > (this.wish === 'list' && g === this.spy ? 5 : 28)); if (!o.length) { w.wait = 2; return; }
-        o.sort((a, b) => a.lastOffer - b.lastOffer); const due = this.m.list && !this.m.list.done && o.includes(this.spy) && this.t - Math.max(0, this.spy.lastOffer) > this.cfg.time * .25; const g = (due && this.r() < .6 || this.wish === 'list' && o.includes(this.spy)) ? this.spy : this.r.pick(o.slice(0, 5)); let best = null, bd = 1e9;
+        const o = this.g.filter(g => g !== w && g.there && !g.path && g.hold < 20 && !this.full(g) && this.t - g.lastOffer > (this.wish === 'list' && g === this.spy ? 5 : 28)); if (!o.length) { w.wait = 2; return; }
+        o.sort((a, b) => a.lastOffer - b.lastOffer); const due = this.m.list && !this.m.list.done && o.includes(this.spy) && this.t - Math.max(0, this.spy.lastOffer) > this.cfg.time * .25; const v = this.pv, dv = v && v.on && v.m.list && !v.m.list.done && o.includes(v.spy) && this.t - Math.max(0, v.spy.lastOffer) > this.cfg.time * .25; const g = (due && this.r() < .6 || this.wish === 'list' && o.includes(this.spy)) ? this.spy : dv && this.r() < .6 ? v.spy : this.r.pick(o.slice(0, 5)); let best = null, bd = 1e9;
         for (let k = 0; k < 16; k++) { const a = k / 16 * 2 * PI, x = g.x + Math.sin(a) * .85, z = g.z + Math.cos(a) * .85; if (!this.nav.free(x, z)) continue; if (this.g.some(q => { if (q === g || q === w) return false; const p = q.place >= 0 && this.map.places[q.place].slots[q.slot]; return hyp(q.x - x, q.z - z) < .5 || p && hyp(p.x - x, p.z - z) < .5; })) continue; const front = Math.abs(angd(g.yaw, Math.atan2(x - g.x, z - g.z))); const d = hyp(x - w.x, z - w.z) * .2 + (front > 2.4 ? 2 : front); if (d < bd) { bd = d; best = { x, z }; } }
         if (!best) { w.wait = 1; return; } w.to = g.id; this.go(w, best.x, best.z); w.st = 'arrive'; return;
       }
       if (w.st === 'arrive') {
-        const g = this.g[w.to]; if (!g.there || g.path || g === this.spy && this.handsFull || hyp(g.x - w.x, g.z - w.z) > 1.4) { w.st = 'pick'; w.wait = .5; return; }
+        const g = this.g[w.to]; if (!g.there || g.path || this.full(g) || hyp(g.x - w.x, g.z - w.z) > 1.4) { w.st = 'pick'; w.wait = .5; return; }
         this.offer = { to: g.id, until: this.t + this.r.range(4.6, 5.5), dec: this.t + [this.r.range(.9, 2.2), this.r.range(2.2, 4.8), 99][this.r() < .62 ? 0 : this.r() < .7 ? 1 : 2] }; g.lastOffer = this.t; w.look = g.id; this.setAct(w, A.OFFER, 5.5); w.st = 'offer'; return;
       }
       if (w.st === 'offer') {
         const g = this.waiterTarget(); if (!g) { w.st = 'pick'; w.wait = this.r.range(1.5, 4); w.look = -1; return; }
         if (!g.there || g.path) { this.endOffer(); return; }
         if (this.t > this.offer.until) { this.setAct(g, A.REFUSE, .9); this.endOffer(); return; }
-        if (g.spy && (!this.aiSpy || this.after.length)) return;
+        if (this.human(g) || g.spy && this.after.length) return;
         if (this.t > this.offer.dec && this.t >= g.busy) {
           if (g.spy && this.m.list && !this.m.list.done && this.t > this.missCd && this.r() < .8) { this.aiDo('list'); return; }
           if (!this.busyL(g) && this.r() < .65) this.take(g); else { this.setAct(g, A.REFUSE, .9); this.endOffer(); }
@@ -385,21 +435,21 @@
     moveAll(dt) {
       for (const g of this.g) {
         if (g.act !== A.IDLE && this.t >= g.end && g.act !== A.DEAD) g.act = A.IDLE;
-        if (g.drink > 3 && g.act !== A.SIP) g.drink = 0; if (g.rh && (!g.drink || this.t > g.rht && this.t >= g.busy && !(this.mini && g === this.spy))) g.rh = 0;
+        if (g.drink > 3 && g.act !== A.SIP) g.drink = 0; if (g.rh && (!g.drink || this.t > g.rht && this.t >= g.busy && !(this.of(g) || {}).mini)) g.rh = 0;
         if (g.path) {
           if (this.t < g.busy) { if (g.act === A.BUG) this.face(g, this.g[0], dt); continue; }
           const p = g.path[0], dx = p.x - g.x, dz = p.z - g.z, d = hyp(dx, dz), last = g.path.length === 1;
           if (d < (last ? .06 : .18)) {
             g.path.shift();
-            if (!g.path.length) { g.path = null; g.act = A.IDLE; if (last) { g.x = g.place >= 0 ? p.x : g.x; g.z = g.place >= 0 ? p.z : g.z; } if (g.place >= 0) { g.there = true; g.arr = this.t; if (!g.spy || this.aiSpy) this.planAt(g, this.map.places[g.place]); } }
+            if (!g.path.length) { g.path = null; g.act = A.IDLE; if (last) { g.x = g.place >= 0 ? p.x : g.x; g.z = g.place >= 0 ? p.z : g.z; } if (g.place >= 0) { g.there = true; g.arr = this.t; if (!this.human(g)) this.planAt(g, this.map.places[g.place]); } }
             continue;
           }
           let vx = dx / d, vz = dz / d; if (g.bn !== p || d < g.bd - .02) { g.bn = p; g.bd = d; g.stuck = 0; } else g.stuck += dt;
           if (this.t - (g.rp || 0) > .5 && (g.stuck > .35 || !last && !this.nav.line(g.x, g.z, p.x, p.z, .15))) { const e = g.path[g.path.length - 1], n = g.stuck; this.go(g, e.x, e.z); if (n > .35) g.av = this.t + 1; g.bn = null; continue; } // kelias užstotas ar nublokštas nuo jo: randa naują
           if (d > .5 && this.t > (g.av || 0)) for (const o of this.g) { if (o === g) continue; const ox = o.x - g.x, oz = o.z - g.z, od = hyp(ox, oz); if (od < .85 && od > .01 && (ox * vx + oz * vz) / od > .3) { const side = (vx * oz - vz * ox) > 0 ? 1 : -1, k = (.85 - od) * 1.8; const nx = vx + side * vz * k, nz = vz - side * vx * k, n = hyp(nx, nz); if (this.nav.free(g.x + nx / n * .3, g.z + nz / n * .3, .2)) { vx = nx / n; vz = nz / n; } } }
           this.step(g, vx, vz, dt, d);
-        } else if (g === this.spy && this.move && this.t >= g.busy && !this.settle()) {
-          if (g.place >= 0) this.leave(g); this.step(g, this.move.x, this.move.z, dt, 9);
+        } else if ((this.of(g) || {}).move && this.t >= g.busy && !(g === this.spy ? this.settle() : this.as(() => this.settle()))) {
+          const mv = this.of(g).move; if (g.place >= 0) this.leave(g); this.step(g, mv.x, mv.z, dt, 9);
         } else {
           let ty = null;
           if (this.offer && this.offer.to === g.id) ty = Math.atan2(this.waiter.x - g.x, this.waiter.z - g.z) * .5 + g.yaw * .5, ty = g.yaw + angd(g.yaw, Math.atan2(this.waiter.x - g.x, this.waiter.z - g.z)) * .4;
@@ -409,7 +459,7 @@
           if (this.gv && this.t - this.gv[2] < 1.1 && this.gv.indexOf(g.id) >= 0 && this.gv.indexOf(g.id) < 2) { const o = this.g[this.gv[g.id === this.gv[0] ? 1 : 0]]; ty = Math.atan2(o.x - g.x, o.z - g.z); }
           if (g === this.waiter && this.offer) { const o = this.g[this.offer.to]; ty = Math.atan2(o.x - g.x, o.z - g.z); }
           if (g.act === A.BUG && !g.there) this.face(g, this.g[0], dt);
-          if (g === this.spy && (g.act === A.WHISPER || g.act === A.FLIRT)) { const w = g.act === A.FLIRT ? this.target : this.contact; if (g.place !== w.place || !g.there) ty = Math.atan2(w.x - g.x, w.z - g.z) + (g.drink ? .6 : -.6); } // šalia rato: pasisuka laisva ranka
+          if (this.of(g) && (g.act === A.WHISPER || g.act === A.FLIRT)) { const w = g.act === A.FLIRT ? this.of(g).target : this.contact; if (g.place !== w.place || !g.there) ty = Math.atan2(w.x - g.x, w.z - g.z) + (g.drink ? .6 : -.6); } // šalia rato: pasisuka laisva ranka
           if (ty !== null) g.yaw += clamp(angd(g.yaw, ty), -4.2 * dt, 4.2 * dt);
         }
       }
@@ -426,8 +476,9 @@
     // ---------- šnipo veiksmai ----------
     actions() {
       const s = this.spy, out = [], add = (id, n, m, test) => out.push({ id, n, m, test });
-      if (this.over || this.t < s.busy || this.after.length) return out;
-      const p = this.pl(s), M = id => this.m[id] && !this.m[id].done && (this.known || id !== 'pass' && id !== 'hand'), ready = this.t > this.missCd;
+      const V = this.pv, ac = !!this.acting, cuff = () => { if (!ac && this.cfg.pr && !this.cuffed && this.t < this.cuffT) add('cuff', 'Apsimesti'); return out; };
+      if (this.over || this.t < s.busy || this.after.length) return cuff(); const off = ac ? !!V.cuff : !!V && !!V.on && !!V.mini && this.contact === V.spy; // provokatorius misijos nesiima, kol nepasitaisė rankogalio; dirbančio ryšininko šnipas nekalbina
+      const p = this.pl(s), M = id => this.m[id] && !this.m[id].done && !(off && (ac || id === 'pass' || id === 'hand')) && (this.known || id !== 'pass' && id !== 'hand'), ready = this.t > this.missCd;
       // viena ranka – vienas daiktas: jei laisvos rankos nėra, veiksmas rodomas užrakintas (2 – trukdo taurė, 3 – knyga)
       const T = (id, m, n, lock = s.hold ? this.busyL(s) : 0) => { if (M(m) && ready) add(id, n, m, lock || 1); };
       if (this.offer && this.offer.to === s.id) { T('list', 'list', 'Nugvelbti svečių sąrašą', this.busyL(s)); if (!this.busyL(s)) add('take', 'Paimti gėrimą'); add('refuse', 'Atsisakyti'); }
@@ -446,7 +497,7 @@
       if (s.hold && s.hold < 20 && !s.path && !this.move && this.film < 0) T('filmget', 'film', 'Išimti mikrofilmą');
       if (s.film && s.hold && s.hold < 20 && s.hold - 1 !== this.film && !s.path && !this.move) T('filmput', 'film', 'Įdėti mikrofilmą į knygą');
       if (p && p.t === 'shelf') {
-        if (!s.hold) { T('steal', 'steal', 'Pavogti statulėlę'); add('book', 'Paimti knygą'); }
+        if (!s.hold) { if (!(ac && this.stolen && this.stolen[0] === this.idolC())) T('steal', 'steal', 'Pavogti statulėlę'); add('book', 'Paimti knygą'); }
         else add('bookput', 'Grąžinti knygą');
       }
       if (s.hold && s.hold < 20 && !this.busyL(s) && !s.path && !this.move) { add('read', 'Versti puslapį');
@@ -454,26 +505,27 @@
       { const sp = G.specOf(this.map, p); if (sp && s.hold < 20) T('spec', sp.id, sp.act); }
       if (p && p.t === 'bar' && !this.busyL(s)) add('order', 'Užsisakyti gėrimą');
       if (p && p.t === 'bar' && s.drink && s.drink < 4 && !this.tox) T('poison', 'poison', 'Įlašinti nuodų');
-      if (p && p.t === 'bar' && s.hold < 20 && !this.tox) { if (s.slot === 1 || s.slot === 2) T('phone', 'phone', 'Paskambinti'); else if (M('phone') && !this.move && (this.used(p).size < 4 && [1, 2].some(i => !this.used(p).has(i)) || this.yielders(p, [1, 2]).length)) add('closeph', 'Prieiti prie telefono', 'phone'); }
+      if (p && p.t === 'bar' && s.hold < 20 && !this.tox) { if (s.slot === 1 || s.slot === 2) { if (!this.g.some(g => g !== s && g.act === A.CALL && g.place === p.id)) T('phone', 'phone', 'Paskambinti'); } else if (M('phone') && !this.move && (this.used(p).size < 4 && [1, 2].some(i => !this.used(p).has(i)) || this.yielders(p, [1, 2]).length)) add('closeph', 'Prieiti prie telefono', 'phone'); }
       if (this.tox && s.drink && !this.gv) { const w = this.victim(); if (w) add('give', 'Paduoti gėrimą: ' + w.L.n, 'poison'); else if (!this.near(s, this.prey)) go('closeg', 'poison', this.prey); }
       if (s.drink && s.drink < 4 && !this.tox) add('sip', `Gurkštelėti (liko ${4 - s.drink})`);
       if (p && p.t === 'conv' && still && !this.sig && this.t > (this.sigCd || 0) && this.present(p).some(g => this.isCand(g))) add('ear', 'Pasikrapštyti ausį', 'ident', s.hold && s.drink ? 2 : 0);
       if (p && p.t === 'conv') add('laugh', 'Nusijuokti');
       if (this.cd === null && s.hold < 20 && !s.path && !this.move && this.canWatch(p)) this.t > this.watchCd ? add('watch', 'Laikrodis (+laiko)', null, s.hold && this.busyL(s) || 1) : add('watch', 'Laikrodis', null, s.hold && this.busyL(s) || 0); // žiūrėti galima kiek norima; laiko prideda ne dažniau kaip kas 30 s
-      if (this.canCall && !s.path && !this.move) add('call', 'Iškviesti užstojimą', null, s.hold && s.drink ? 2 : this.pass || this.passNext() && this.coverAt(this.passN, this.passI + 1) - this.t < 12 ? 4 : 0); // kartą per raundą; 4 – užstojimas jau čia arba tuoj bus
-      return out;
+      if (!ac && this.canCall && !s.path && !this.move) add('call', 'Iškviesti užstojimą', null, s.hold && s.drink ? 2 : this.pass || this.passNext() && this.coverAt(this.passN, this.passI + 1) - this.t < 12 ? 4 : 0); // kartą per raundą; 4 – užstojimas jau čia arba tuoj bus
+      return cuff();
     }
     // q: 2 puikiai, 1 gerai, 0 nepavyko
     do(id, q = 1) {
-      const s = this.spy, mi = this.mini; if (mi && mi.id !== id) return false; const o = mi ? mi.o : this.actions().find(a => a.id === id); if (!o || o.test > 1) return false; this.mini = null;
+      const s = this.spy, mi = this.mini; if (mi && mi.id !== id) return false; const o = mi ? mi.o : this.actions().find(a => a.id === id); if (!o || o.test > 1) return false; this.mini = null; if (id === 'cuff') { this.cuffed = this.cuffQ = 1; this.cuffT = 0; return true; } if (mi && !this.acting) this.cuffCan();
       // po minižaidimo judesys tęsiamas nuo darbo pabaigos, be jo – parodomas visas
       const act = (a, k, touch = 0, wk = 1) => { const W = G.work(a, o.m); if (!mi) { if (wk) this.secret(a, W[0], k, touch); else this.setAct(s, a, W[0]); return this.t; } s.par = wk ? k : 1; s.end = s.busy = this.t + (W[0] - W[2]) * (wk ? k : 1); return this.t - W[2] * k; };
-      if (o.test && q === 0) {
+      if (o.test && q === 0 && !this.acting) {
         this.setAct(s, A.FUMBLE, 1.3); this.missCd = this.t + (this.only ? 2 : 6); if (id === 'watch') this.watchCd = this.t + (this.only ? 2 : 10);
         this.ev('fumble', { m: o.m || 'watch' }); this.log.push([+this.t.toFixed(1), o.m || 'watch', 0]); if (id === 'list') this.endOffer(); return true;
       }
       const WK = mi && G.work({ pass: A.WHISPER, bug: A.BUG, inspect: A.LOUPE, swap: A.SWAP, print: A.PRINT, list: A.LIST, filmget: A.FILM, filmput: A.FILM, steal: A.STEAL, poison: A.POISON, phone: A.CALL, hand: A.HAND, spec: o.m === 'signal' ? A.WAVE : A.TAKE }[id], o.m), k = mi ? WK ? Math.min(q === 2 ? .6 : .8, (id === 'filmget' ? .35 : q === 2 ? 1 : 1.4) / (WK[0] - WK[2])) : .8 : q === 2 ? G.FAST : 1, p = this.pl(s); // po minižaidimo judesys baigiamas ne ilgiau kaip per sekundę
       const prog = (m, v) => { const x = this.m[m]; x.p = Math.min(1, x.p + v); this.log.push([+this.t.toFixed(1), m, q]); this.missCd = this.t + 2.5; if (x.p >= .999) { x.done = true; x.t = this.t; this.ev('mission', { m }); this.checkDone(); } };
+      if (this.acting && o.m && o.test) return this.mime(id, o, q, act, k);
       switch (id) {
         case 'list': { const t0 = act(A.LIST, k); this.listT = t0 + .45 * k; } this.list = 0; this.offer.until = this.t + 9; this.waiter.end = this.waiter.busy = s.end + .2; this.later(['list']); prog('list', 1); break;
         case 'take': this.take(s); break;
@@ -516,9 +568,9 @@
     idolC() { const s = this.spy; return s.place * 2 + s.slot; }
     checkDone() { if (this.cd === null && this.missions.filter(m => this.m[m].done).length >= this.need) { this.cd = 10; this.ev('countdown'); } }
     // misijos žmogus lieka pokalbyje, kol ten stovi (ar ateina) šnipas, dar nebaigęs jo misijos; paskui išeina ne iškart, kad neišduotų
-    awaited(g) { const s = this.spy; if (g !== s && s.place >= 0 && s.place === g.place && this.isCand(g)) return true; return g !== s && s.place >= 0 && s.place === g.place && [['bug', this.g[0]], ['flirt', this.target], ['pass', this.contact], ...(this.tox ? [['poison', this.prey]] : [])].some(([m, w]) => w === g && this.m[m] && !this.m[m].done); }
+    awaited(g) { const s = this.spy, v = this.pv; if (v && v.on && g !== v.spy && v.spy.place >= 0 && v.spy.place === g.place && (g === this.g[0] && v.m.bug && !v.m.bug.done || g === v.target && v.m.flirt && !v.m.flirt.done)) return true; if (g !== s && s.place >= 0 && s.place === g.place && this.isCand(g)) return true; return g !== s && s.place >= 0 && s.place === g.place && [['bug', this.g[0]], ['flirt', this.target], ['pass', this.contact], ...(this.tox ? [['poison', this.prey]] : [])].some(([m, w]) => w === g && this.m[m] && !this.m[m].done); }
     // pilname pokalbyje šnipui vietą užleidžia vienas paprastas svečias
-    yielders(p, at) { const s = this.spy, no = [this.contact, this.target, this.m.poison && !this.m.poison.done && this.prey, this.waiterTarget(), this.mini && this.mini.who]; return p.t !== 'conv' && p.t !== 'prop' && !at ? [] : this.g.filter(g => g.place === p.id && (!at || at.includes(g.slot)) && g !== s && g.id && !g.staff && !no.includes(g) && !this.isCand(g) && !Object.values(this.crew || {}).some(c => c.g === g.id) && !(this.gv && this.gv.indexOf(g.id) >= 0 && this.gv.indexOf(g.id) < 2)); }
+    yielders(p, at) { const s = this.spy, R = this.acting || this, V = this.pv && this.pv.on ? this.pv : null, no = [R.contact, R.target, R.m.poison && !R.m.poison.done && R.prey, this.waiterTarget(), R.mini && R.mini.who, ...(V ? [R.spy, V.spy, V.target] : [])], cd = g => !!R.m.ident && !R.m.ident.done && this.cand.includes(g.id) && !this.ruled[g.id]; return p.t !== 'conv' && p.t !== 'prop' && !at ? [] : this.g.filter(g => g.place === p.id && (!at || at.includes(g.slot)) && g !== s && g.id && !g.staff && !no.includes(g) && !cd(g) && !Object.values(this.crew || {}).some(c => c.g === g.id) && !(this.gv && this.gv.indexOf(g.id) >= 0 && this.gv.indexOf(g.id) < 2)); }
     makeRoom(p, at) {
       const L = this.yielders(p, at), f = L.filter(g => this.t >= g.busy), g = L.length && this.r.pick(f.length ? f : L); if (!g) return false;
       g.ord = null; g.plan = []; g.alone = 0; g.path = null; const o = this.freePlaces(g).filter(q => q.id !== p.id); if (o.length) this.walkTo(g, this.r.pick(o)); else { const q = this.rndPoint(); this.leave(g); this.go(g, q.x, q.z); g.plan = [{ w: 4 }]; } return true;
@@ -594,8 +646,8 @@
       this.ev('shot', { g: id }); this.finish(g.spy ? 'sniper' : 'spy', g.spy ? 'shot' : 'innocent', id);
     }
     finish(win, how, id = -1) {
-      this.over = { win, how, hit: id, spy: this.spy.id, contact: this.contact.id, target: this.target.id, log: this.log, m: this.missions.map(m => [m, +this.m[m].p.toFixed(2)]), t: +this.t.toFixed(1) };
-      this.overT = 0; this.ev('over', { win, how }); if (this.spy.act === A.DEAD) this.mini = null; else this.quit(); this.fin = this.only || how === 'shot' ? 0 : win === 'spy' ? 1 : 2; this.finT = +this.t.toFixed(2); this.fired = 0; for (const g of this.g) if (!g.dead) g.path = null;
+      this.over = { win, how, hit: id, spy: this.spy.id, contact: this.contact.id, target: this.target.id, log: this.log, m: this.missions.map(m => [m, +this.m[m].p.toFixed(2)]), t: +this.t.toFixed(1), ...(this.pv ? { pv: [this.pv.spy.id, this.pm.filter(m => this.pv.m[m].done).length, this.pm.length] } : {}) };
+      this.overT = 0; this.ev('over', { win, how }); if (this.pv) { const v = this.pv; if (v.spy.act === A.DEAD) v.mini = null; else this.as(() => { this.quit(); }); v.move = null; v.cuff = 0; v.after = []; } this.cuffQ = this.cuffT = 0; if (this.spy.act === A.DEAD) this.mini = null; else this.quit(); this.cuffT = 0; this.fin = this.only || how === 'shot' ? 0 : win === 'spy' ? 1 : 2; this.finT = +this.t.toFixed(2); this.fired = 0; for (const g of this.g) if (!g.dead) g.path = null;
       if (how === 'shot' || how === 'innocent') for (const g of this.g) if (g.id !== id && !g.dead) { g.path = null; g.act = A.PANIC; g.an = (g.an + 1) % 10; g.end = 1e9; g.busy = 1e9; }
     }
     get endT() { return this.fin === 1 ? G.FIN.end : this.fin === 2 ? G.FIN.end2 : 3.4; }
@@ -620,8 +672,8 @@
       else { this.left -= dt; if (this.left <= 0) { this.left = 0; this.finish('sniper', 'time'); return; } }
       { const x = this.spec; if (x && !x[4] && (this.spy.place !== x[0] || this.t > x[1] + 14)) x[4] = +(this.t + .5).toFixed(2); } // pėdsakas prie naujųjų daiktų pasirodo tik šnipui nuėjus
       { const x = this.spec; if (x && !this.boom && this.map.places[x[0]].skin === 'cannon' && this.t >= x[1] + G.FUSE) { this.boom = 1; this.ev('boom'); } else if (!x) this.boom = 0; }
-      this.jamTick(); this.giveTick(); this.sigTick(); this.passTick(); this.runAfter(dt); this.convs(dt); this.waiterTick(dt);
-      for (const g of this.g) if (!g.staff && (!g.spy || this.aiSpy)) this.brain(g, dt);
+      this.jamTick(); this.giveTick(); this.sigTick(); this.passTick(); this.runAfter(dt); if (this.cuffQ && this.t >= this.spy.busy && !this.after.length) { this.cuffQ = 0; this.setAct(this.spy, A.CUFF, CUFF_T); } this.pvTick(dt); this.convs(dt); this.waiterTick(dt);
+      for (const g of this.g) if (!g.staff && !this.human(g)) this.brain(g, dt);
       this.moveAll(dt);
     }
     // Kranas ir platforma (PASS_ALT) kaskart grįžta ten, iš kur atvyko. Judantis užstojimas: kas 35–60 s, su įspėjimu; atgalinio skaičiavimo metu ir partijos gale neprasideda
@@ -641,10 +693,15 @@
     }
     get blind() { if (!this.pass) return false; const L = G.PASS[this.map.id][this.pass[1]], k = (this.t - this.pass[0] - G.PASS_WARN) / L.d, c = G.passCover(L.k); return k > c[0] && k < c[1] && (L.k !== 'lamps' || G.lampDark(k * L.d, this.t) > .5); }
     get late() { return this.missions.reduce((q, k, i) => q | (this.m[k].done && this.t >= this.m[k].t + (this.cfg.hints < 0 ? 0 : this.cfg.hints > 1 ? this.cfg.hints : G.HINT_LAG) ? 1 << i : 0), 0); } // atliktos misijos, kurias jau galima parodyti snaiperiui (bitais)
+    // spoterio patikrinimas: ar šioje vietoje nuo raundo pradžios kas nors pasikeitė (kas tai padarė, nesakoma)
+    changed(pid) {
+      const p = this.map.places[pid]; if (!p) return false; if (p.t === 'statue') { const o = this.st0 || (this.st0 = G.makeParty(this.seed, this.cfg).statues); if (p.slots.some((_, i) => o[p.s0 + i] !== this.statues[p.s0 + i])) return true; }
+      if (this.stolen && this.stolen[0] >> 1 === pid && this.t >= this.stolen[1]) return true; const x = this.spec, sp = x && x[0] === pid && x[4] && this.t >= x[4] && G.specOf(this.map, p); return !!sp && sp.id !== 'signal' && sp.id !== 'tune';
+    }
     // Kompaktiška būsena vaizdui, tinklui ir įrašui
     snap(precise) {
       const f = precise ? v => v : v => Math.round(v * 100) / 100;
-      return { t: f(this.t), l: Math.ceil(this.cd !== null ? this.cd : this.left), c: this.cd !== null ? 1 : 0, ...(this.mini && this.mini.id === 'spec' ? { w: this.specAt } : {}), L: this.list || this.t < (this.listT || 0) ? 1 : 0, b: this.bugAt && this.t >= this.bugAt[0] ? this.bugAt[1] : 0, x: this.spec, ...(this.stolen ? { y: this.stolen } : {}), ...(this.pass ? { o: this.pass } : {}), ...(this.over && this.fin && this.eye ? { f: [this.fin, this.finT, ...this.eye.map(f)] } : {}), ...(this.cfg.hints && this.late ? { d: this.late } : {}), s: this.statues.join(''), h: this.g.filter(g => g.hold >= 20).map(g => g.st), g: this.g.map(g => [f(g.x), f(g.z), f(Math.atan2(Math.sin(g.yaw), Math.cos(g.yaw))), g.act, g.an, g.hold, g.drink && g.drink + 8 * g.dk + (g.rh ? 64 : 0), g.look, ...(g.act === A.TAKE && g.pb && !(this.mini && g === this.spy) ? [g.pi, g.par || 1, this.t < (g.wk || 0) ? 1 : 0, 1] : g === this.spy && SECRET.includes(g.act) ? g.act === A.FILM || g.act === A.WAVE ? [g.act === A.FILM ? g.touch : 0, g.act === A.FILM ? g.par : 1, this.mini ? 1 : 0, ...(g.act === A.FILM && this.mini ? [g.pg || 0] : [])] : [g.touch, g.par, this.mini ? 1 : 0] : [])]) };
+      return { t: f(this.t), l: Math.ceil(this.cd !== null ? this.cd : this.left), c: this.cd !== null ? 1 : 0, ...(this.mini && this.mini.id === 'spec' ? { w: this.specAt } : this.pv && this.pv.mini && this.pv.mini.id === 'spec' ? { w: this.pv.specAt } : {}), L: this.list || this.t < (this.listT || 0) ? 1 : 0, b: this.bugAt && this.t >= this.bugAt[0] ? this.bugAt[1] : 0, x: this.spec, ...(this.stolen ? { y: this.stolen } : {}), ...(this.pass ? { o: this.pass } : {}), ...(this.over && this.fin && this.eye ? { f: [this.fin, this.finT, ...this.eye.map(f)] } : {}), ...(this.cfg.hints && this.late ? { d: this.late } : {}), s: this.statues.join(''), h: this.g.filter(g => g.hold >= 20).map(g => g.st), g: this.g.map(g => [f(g.x), f(g.z), f(Math.atan2(Math.sin(g.yaw), Math.cos(g.yaw))), g.act, g.an, g.hold, g.drink && g.drink + 8 * g.dk + (g.rh ? 64 : 0), g.look, ...((K => g.act === A.TAKE && g.pb && !(K && K.mini) ? [g.pi, g.par || 1, this.t < (g.wk || 0) ? 1 : 0, 1] : K && SECRET.includes(g.act) ? g.act === A.FILM || g.act === A.WAVE ? [g.act === A.FILM ? g.touch : 0, g.act === A.FILM ? g.par : 1, K.mini ? 1 : 0, ...(g.act === A.FILM && K.mini ? [g.pg || 0] : [])] : [g.touch, g.par, K.mini ? 1 : 0] : [])(this.of(g)))]) };
     }
   }
 
@@ -670,7 +727,7 @@
       const notice = K.see * (s.blind ? .15 : 1);
       if (s.t >= this.wt) { this.wt = s.t + 1; this.was.push(g.map(q => q.there ? q.place : -1)); if (this.was.length > 45) this.was.shift(); }
       for (const q of g) {
-        const pp = s.pl(q), slot = q.act === A.TAKE && !!pp && (pp.t === 'prop' || pp.skin === 'slots'), more = q.spy && s.mini && !slot ? Math.floor((s.t - s.mini.t) / 2.6) : 0, a = q.an * 100 + q.act, b = a + more * 1e4; if (this.an[q.id] === b || !more && this.an[q.id] % 1e4 === a) continue; this.an[q.id] = b;
+        const pp = s.pl(q), slot = q.act === A.TAKE && !!pp && (pp.t === 'prop' || pp.skin === 'slots'), mn = (s.of(q) || {}).mini, more = mn && !slot ? Math.floor((s.t - mn.t) / 2.6) : 0, a = q.an * 100 + q.act, b = a + more * 1e4; if (this.an[q.id] === b || !more && this.an[q.id] % 1e4 === a) continue; this.an[q.id] = b;
         if (this.sus[q.id] < -50) continue; const kd = q.act === A.TAKE ? slot ? 'slot' : 'take' : VIS[q.act]; if (!kd) continue;
         const near = hyp(q.x - this.ax, q.z - this.az) < 2.2; if (Math.random() > notice * (near ? 2.1 : .75)) continue;
         // iš toli judesį galima priskirti greta stovinčiam

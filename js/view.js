@@ -100,7 +100,7 @@
       const h = this.ray.intersectObjects(this.room.solids.filter(q => q.parent.visible), false).find(q => !q.object.material.transparent); if (h && h.distance < bt) { bt = h.distance; best = -1; } if (bt > 1e8) bt = 40; return { id: best, p: o.clone().addScaledVector(d, bt) };
     }
     floorAt(nx, ny) { this.ray.setFromCamera({ x: nx, y: ny }, this.cam); const o = this.ray.ray.origin, d = this.ray.ray.direction; if (d.y > -.02) return null; const t = -o.y / d.y, x = o.x + d.x * t, z = o.z + d.z * t; return Math.abs(x) < this.map.w / 2 && Math.abs(z) < this.map.d / 2 ? { x, z } : null; }
-    project(x, y, z) { const v = V(x, y, z).project(this.cam); return { x: (v.x + 1) / 2 * this.w, y: (1 - v.y) / 2 * this.h, on: v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 }; }
+    project(x, y, z) { const v = V(x, y, z).project(this.cam); return { x: (v.x + 1) / 2 * this.w, y: (1 - v.y) / 2 * this.h, back: v.z >= 1, on: v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 }; }
     setLaser2(a) { this.las2.visible = this.dot2.visible = !!a; if (!a) return; this.las2.position.set(a[0], a[1] - .15, a[2]); this.dot2.position.set(a[3], a[4], a[5]); this.las2.lookAt(this.dot2.position); this.las2.scale.z = this.las2.position.distanceTo(this.dot2.position); }
     setLaser(a) { if (!a) { this.setLaser2(null); this.laser.visible = this.dot.visible = false; return; } const f = !this.laser.visible; this.laser.visible = this.dot.visible = true; this.laser.position.set(a[0], a[1] - .15, a[2]); this.laserTo.set(a[3], a[4], a[5]); if (f) this.dot.position.copy(this.laserTo); }
     muzzle() { this.flash.position.copy(this.mode === 'sniper' ? this.cam.position : this.laser.position); this.flash.intensity = 60; }

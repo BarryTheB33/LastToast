@@ -398,7 +398,7 @@
     }
     // žaidėjui siūloma tik „Atsistoti šalia“, kai jis jau toje pačioje vietoje; iki ten nueiti jis nusprendžia pats, todėl „Prieiti“ naudoja tik kompiuteris
     offers() { const s = this.spy; return this.actions().filter(a => !/^close/.test(a.id) || a.id === 'closeph' || s.there && { closer: this.target, closep: this.contact, closeh: this.contact, closeg: this.prey, closea: this.g[0] }[a.id].place === s.place); }
-    approach(w, back) { if (!this.aiSpy && this.spy.there && w.place === this.spy.place && this.wantSlot(this.map.places[w.place]) !== undefined) { this.goto(w.place); return; } const k = this.wayTo(w, back), s = this.spy; if (!k) return; if (!k.pt) { this.goto(k[0], k[1]); return; } if (this.settle(['point', k[0], k[1]])) return; this.leave(s); this.go(s, k[0], k[1]); }
+    approach(w, back) { if (!this.aiSpy && this.spy.there && w.place === this.spy.place && this.wantSlot(this.map.places[w.place], w) !== undefined) { this.goto(w.place, undefined, w); return; } const k = this.wayTo(w, back), s = this.spy; if (!k) return; if (!k.pt) { this.goto(k[0], k[1]); return; } if (this.settle(['point', k[0], k[1]])) return; this.leave(s); this.go(s, k[0], k[1]); }
     handTo(a, b) { return this.leftOf(a, b) ? a.hold ? this.busyL(a) : 0 : a.hold ? 3 : 0; } // jei kliudo tik taurė, ji perimama į kitą ranką
     shift(w) { const s = this.spy; if (w && s.drink && !s.hold && (s.there && s.place === w.place || w === this.g[0]) && this.leftOf(s, w)) { s.rh = 1; s.rht = this.t; } }
     busyL(g) { return g.drink ? 2 : 0; } // kuo užimta kairė ranka
@@ -502,7 +502,7 @@
       const T = (id, m, n, lock = s.hold ? this.busyL(s) : 0) => { if (M(m) && ready) add(id, n, m, lock || 1); };
       if (M('list') && ready && s.there && !s.path && !this.move && !this.offer && !this.hail && !(this.waiter.st === 'arrive' && this.waiter.to === s.id) && !this.tox) add('hail', 'Pakviesti padavėją', null, s.hold >= 20 || s.hold && s.drink ? 2 : 0); // tik kol reikia sąrašo
       if (this.offer && this.offer.to === s.id) { T('list', 'list', 'Nugvelbti svečių sąrašą', this.busyL(s)); if (!this.busyL(s)) add('take', 'Paimti gėrimą'); add('refuse', 'Atsisakyti'); }
-      const still = !s.path && !this.move, C = this.contact, F = this.target, B = this.g[0], go = (id, m, w, back) => { if (!M(m) || !still) return; const here = s.there && s.place === w.place && s.place >= 0, k = here && this.wantSlot(p) !== undefined || this.wayTo(w, back); if (k) add(id, (here ? 'Atsistoti šalia' : 'Prieiti') + (w !== B ? ': ' + w.L.n : here ? ' ambasadoriaus' : ' prie ambasadoriaus'), m); };
+      const still = !s.path && !this.move, C = this.contact, F = this.target, B = this.g[0], go = (id, m, w, back) => { if (!M(m) || !still) return; const here = s.there && s.place === w.place && s.place >= 0, k = here && this.wantSlot(p, w) !== undefined || this.wayTo(w, back); if (k) add(id, (here ? 'Atsistoti šalia' : 'Prieiti') + (w !== B ? ': ' + w.L.n : here ? ' ambasadoriaus' : ' prie ambasadoriaus'), m); };
       if (this.meets(s, C)) T('hand', 'hand', 'Paduoti pinigus'); else if (M('hand') && still && C.there && this.nextTo(C) >= 0) add('closeh', 'Atsistoti šalia: ' + C.L.n, 'hand');
       if (still) {
         if (this.near(s, C)) T('pass', 'pass', 'Pašnibždėti slaptažodį', 0); else go('closep', 'pass', C);
@@ -597,15 +597,16 @@
       g.ord = null; g.plan = []; g.alone = 0; g.path = null; const o = this.freePlaces(g).filter(q => q.id !== p.id); if (o.length) this.walkTo(g, this.r.pick(o)); else { const q = this.rndPoint(); this.leave(g); this.go(g, q.x, q.z); g.plan = [{ w: 4 }]; } return true;
     }
     // kur šioje vietoje reikia misijai: greta jos žmogaus (jei vieta užimta – kas nors ją užleidžia) arba prie telefono. undefined – niekur arba jau ten
-    wantSlot(p) {
+    // who – tik šalia šio žmogaus (mygtukas „Atsistoti šalia“)
+    wantSlot(p, who) {
       const s = this.spy, here = s.place === p.id, U = k => this.m[k] && !this.m[k].done, hum = !this.aiSpy;
-      if (p.t === 'bar' && U('phone') && !(here && (!hum || s.slot === 1 || s.slot === 2))) { const u = this.used(p); return [1, 2].find(i => !u.has(i)) ?? (hum ? [1, 2].find(i => this.yielders(p, [i]).length) : undefined); }
+      if (!who && p.t === 'bar' && U('phone') && !(here && (!hum || s.slot === 1 || s.slot === 2))) { const u = this.used(p); return [1, 2].find(i => !u.has(i)) ?? (hum ? [1, 2].find(i => this.yielders(p, [i]).length) : undefined); }
       for (const [k, w] of [['bug', this.g[0]], ['flirt', this.target], ['pass', this.contact], ['hand', this.contact], ...(this.tox ? [['poison', this.prey]] : [])]) {
-        if (!U(k) || w.place !== p.id || here && (!hum || (k === 'bug' ? hyp(w.x - s.x, w.z - s.z) < 1.1 && this.behind(s, w) : k === 'hand' ? this.meets(s, w) : this.near(s, w))) || (k === 'hand' ? p.t === 'conv' || !this.letterOut : !hum && p.t !== 'conv') || k === 'pass' && hum && !this.known) continue;
+        if (!U(k) || who && w !== who || w.place !== p.id || here && (!hum || (k === 'bug' ? hyp(w.x - s.x, w.z - s.z) < 1.1 && this.behind(s, w) : k === 'hand' ? this.meets(s, w) : this.near(s, w))) || (k === 'hand' ? p.t === 'conv' || !this.letterOut : !hum && p.t !== 'conv') || k === 'pass' && hum && !this.known) continue;
         const n = p.slots.length, u = this.used(p), i = p.t !== 'conv' ? this.nextTo(w) : hum && this.sideSlot(p, w) < 0 ? [1, n - 1].map(d => (w.slot + d) % n).find(j => this.yielders(p, [j]).length) ?? -1 : this.sideSlot(p, w); if (i >= 0 && (hum || !u.has(i))) return i;
       }
     }
-    goto(pid, slot) { const s = this.spy; if (this.over || this.mini) return false; const p = this.map.places[pid]; if (slot === undefined) { slot = this.wantSlot(p); if (slot !== undefined && !(s.place === pid && slot === s.slot) && this.used(p).has(slot) && !this.makeRoom(p, [slot])) slot = undefined; }
+    goto(pid, slot, who) { const s = this.spy; if (this.over || this.mini) return false; const p = this.map.places[pid]; if (slot === undefined) { slot = this.wantSlot(p, who); if (slot !== undefined && !(s.place === pid && slot === s.slot) && this.used(p).has(slot) && !this.makeRoom(p, [slot])) slot = undefined; }
       if (p.t === 'statue' && s.place === pid && slot === undefined) { const u = this.used(p), f = [1, 2].map(i => (s.slot + i) % p.slots.length).filter(i => !u.has(i)); slot = f.find(i => !this.inspected[p.s0 + i]) ?? f[0]; if (slot === undefined) return false; } // prie to paties stalo – kita statulėlė
       if (s.place === pid && (slot === undefined || slot === s.slot)) return false; if (this.used(p).size >= p.slots.length && !this.makeRoom(p)) return false; this.move = null; if (this.settle(['goto', pid, slot === undefined ? null : slot])) return true; return this.walkTo(s, p, slot); }
     gotoPoint(x, z) { const s = this.spy; if (this.over || this.mini) return; const n = this.nearSlot(.6, x, z); if (n) { this.goto(n[0], n[1]); return; } if (this.settle(['point', x, z])) return; if (!this.nav.free(x, z)) { const [i, j] = this.nav.cell(x, z); x = this.nav.X(i); z = this.nav.Z(j); } if (s.place >= 0) this.leave(s); this.go(s, x, z); }

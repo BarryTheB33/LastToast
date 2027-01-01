@@ -16,7 +16,7 @@
   const S = (s, a, d) => s.setAct(s.me, a, d), mis = id => G.MISSIONS[id].n;
   const begin = (id, q) => s => { s.q = q; if (!s.begin(id)) s.do(id, q); else if (s.acting) { s.mini.q = q; s.mini.ai = s.t + s.len(id); } else { s.mini.q = q; s.mini.ai = s.t + s.len(id); } };
   const at = { bug: CONV, pass: CONV, flirt: CONV, list: CONV, swap: on('statue'), inspect: on('statue'), print: on('statue'), film: on('shelf'), steal: on('shelf'), poison: on('bar'), phone: on('bar'), hand: on('shelf') };
-  const act = { film: 'filmget' }, pick = s => { s.me.st = 1; s.me.hold = G.HOLD_STATUE + s.statues[1]; };
+  const act = { film: 'filmget' };
   // misija: q – 2 pavyko, 0 nepavyko
   const mission = (id, q, prv) => {
     const sp = G.MISSIONS[id].map, pl = sp ? on('spec', { id }) : at[id], k = sp ? 'spec' : act[id] || id, tb = pl.k === 'statue', run = [[.7, begin(k, q)]];
@@ -24,7 +24,7 @@
     if (id === 'poison' && q && !prv) run.push([.9, s => s.as0(() => s.do('give'))]);
     return { n: mis(id), m: id, pl, q: { bug: 'amb', pass: 'by', flirt: 'by', hand: 'by', poison: q && !prv ? 'by' : '', list: 'tray' }[id], dk: id === 'poison', run };
   };
-  const guest = (map, me) => {
+  const guest = map => {
     const L = [
       { n: 'Kalbėtis', pl: CONV, q: 'opp', run: [[.3, s => S(s, A.TALK, 4.5)]] },
       { n: 'Nusijuokti', pl: CONV, q: 'opp', run: [[.5, s => S(s, A.LAUGH, 1.6)]] },

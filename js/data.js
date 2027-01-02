@@ -14,7 +14,7 @@
   };
 
   // Veiksmų kodai (siunčiami tinklu)
-  G.ACT = { IDLE: 0, WALK: 1, TALK: 2, LAUGH: 3, SIP: 4, WATCH: 5, REACH: 6, INSPECT: 7, ORDER: 9, TRAY: 10, REFUSE: 11, BUG: 12, PRINT: 13, FILM: 14, FUMBLE: 15, FLIRT: 16, DEAD: 17, OFFER: 18, PAT: 19, SPEC: 20, PANIC: 21, WAVE: 22, LOUPE: 23, TAKE: 24, SWAP: 25, LIST: 26, WHISPER: 27, POCKET: 28, READ: 29, STEAL: 30, POISON: 31, GIVE: 32, CALL: 33, HAND: 34, GUN: 35, EAR: 36, NOD: 37, RADIO: 38, CUFF: 39, HAIL: 40 };
+  G.ACT = { IDLE: 0, WALK: 1, TALK: 2, LAUGH: 3, SIP: 4, WATCH: 5, REACH: 6, INSPECT: 7, ORDER: 9, TRAY: 10, REFUSE: 11, BUG: 12, PRINT: 13, FILM: 14, FUMBLE: 15, FLIRT: 16, DEAD: 17, OFFER: 18, PAT: 19, SPEC: 20, PANIC: 21, WAVE: 22, LOUPE: 23, TAKE: 24, SWAP: 25, LIST: 26, WHISPER: 27, POCKET: 28, READ: 29, STEAL: 30, POISON: 31, GIVE: 32, CALL: 33, HAND: 34, GUN: 35, EAR: 36, NOD: 37, RADIO: 38, CUFF: 39, HAIL: 40, SIG: 41 }; G.SIG_T = 1.5; // SIG – režimo „Verus“ signalas savo snaiperiui: prisiliečia prie ausies (trukmė SIG_T)
   // Raundo finalas (sekundės po pabaigos). 1 – šnipas nušauna snaiperį: atsisuka, taikosi, šūvis, pabaiga; 2 – snaiperis sužino šnipą: šūvis, pabaiga
   G.FIN = { turn: 1, draw: 1.35, aim: 1.95, laser: 2.3, shot: 3.7, end: 5.6, shot2: 2.4, end2: 4.8 };
   // slaptų judesių trukmė sekundėmis; puikiai pataikius judesys greitesnis

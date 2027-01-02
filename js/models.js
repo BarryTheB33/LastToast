@@ -71,7 +71,7 @@
       const o = s > 0 ? 3 : 6, sh = this.b[o].rp, l1 = this.l1, l2 = this.l2;
       v1.copy(tgt).sub(sh); let d = v1.length(); const mx = l1 + l2 - .004; if (d > mx) { v1.multiplyScalar(mx / d); d = mx; } d = Math.max(d, .12);
       v2.copy(v1).normalize(); const c = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), a = Math.acos(G.clamp(c, -1, 1));
-      { const u = G.clamp((tgt.y - sh.y + .02) / .1, 0, 1) * G.clamp((.24 - tgt.z) / .08, 0, 1); v3.set(s * (.55 + .2 * u), -.75 + .15 * u, -.45 + 1.15 * u); } if (this.ec) v3.lerp(v5.set(s * .62, -.7, .5), s === this.eq ? this.ec : 0); if (s > 0 && this.pk) v3.lerp(v5.set(1, -.3, .2), this.pk); /* ranka prie galvos: alkūnė eina į priekį ir šoną, ne už nugaros */ v3.addScaledVector(v2, -v3.dot(v2)).normalize();
+      { const u = G.clamp((tgt.y - sh.y + .02) / .1, 0, 1) * G.clamp((.24 - tgt.z) / .08, 0, 1); v3.set(s * (.55 + .2 * u), -.75 + .15 * u, -.45 + 1.15 * u); } if (this.ec) v3.lerp(v5.set(s * .62, -.7, .5), s === this.eq ? this.ec : 0); if (this.pk && s === (this.pq || 1)) v3.lerp(v5.set(s, -.3, .2), this.pk); /* ranka prie galvos: alkūnė eina į priekį ir šoną, ne už nugaros */ v3.addScaledVector(v2, -v3.dot(v2)).normalize();
       v4.copy(v2).multiplyScalar(Math.cos(a)).addScaledVector(v3, Math.sin(a)); q1.setFromUnitVectors(DOWN, v4);
       this.b[o].quaternion.copy(q1); v3.copy(v4).multiplyScalar(l1); v1.sub(v3).normalize(); q2.setFromUnitVectors(DOWN, v1);
       this.b[o + 1].quaternion.copy(q1).invert().multiply(q2); this.b[o + 2].rotation.set(twist, roll * s * .5, 0); if (roll) this.b[o + 1].quaternion.multiply(q2.setFromAxisAngle(v3.set(0, 1, 0), roll * s * .5));
@@ -142,6 +142,10 @@
       }
       if (a === A.EAR) { const q = !lb ? 1 : -1, k = sst(0, .35, t) * sst(1.3, .95, t), b0 = base(q), g = [q * .15, 1.535 * J.sh.y / 1.42 + Math.sin(t * 24) * .014, .1]; set(q, b0.map((v, i) => mix(v, g[i], k))); lz -= q * .05 * k; } // nežymus signalas: pasikrapšto ausį
       if (a === A.RADIO) { const k = sst(0, .4, wt) * sst(2, 1.6, wt), Y = [-.045, -.045, .165, -3.9]; pk = k; if (!lb) L = [mix(w, Y[0], k), mix(.9, J.my + Y[1], k), mix(.03, Y[2], k) + .2 * k * (1 - k)]; rlL = Y[3] * k; hy = .06 * k; hx = (.2 + Math.sin(T0 * 8) * .035) * k; } // laikrodis su mikrofonu keliamas prie burnos ir į jį kalbama; taurė prieš tai perimama į dešinę
+      if (a === A.SIG) { // „Verus“ signalas: du pirštai prispaudžiami prie ausies, lyg klausytųsi ausinės; alkūnė į šoną, galva palinksta ir sustingsta. Ausies kasymas (EAR) – greitas krutinimas be palinkimo
+        const q = !lb ? 1 : -1, k = sst(0, .32, t) * sst(1.5, 1.16, t), g = [q * .195, (1.465 + .008 * Math.sin(Math.max(0, t - .4) * 9) * k) * J.sh.y / 1.42, .055]; set(q, base(q).map((v, i) => mix(v, g[i], k))); pk = k; this.pq = q; lz -= q * .05 * k; hx = .2 * k; hy = q * -.22 * k;
+        if (k > .35) { const h = { U: [q * .1, .25, -1], D: [q * -.42, .9, -.1] }; if (q > 0) gl = h; else gr = h; }
+      } else if (pk) this.pq = 1;
       if (a === A.CUFF) { // pasitaiso rankogalį: viena ranka du kartus truktelį kitos riešą
         const q = s.hold || rb ? 1 : -1, k = sst(0, .32, t) * sst(1.3, .98, t), u = Math.sin(G.clamp((t - .34) / .6, 0, 1) * 2 * PI) ** 2 * .035, o0 = base(-q), c = s.hold || rb || lb ? o0 : [-q * .13, 1.1, .27 + fd], b0 = base(q), g = [c[0] + q * .055, c[1] + .015 - u, c[2] - .045 - u * .6];
         if (!(s.hold || rb || lb)) set(-q, o0.map((v, i) => mix(v, c[i], k))); set(q, b0.map((v, i) => mix(v, g[i], k))); hx = .3 * k; hy = -q * .12 * k;

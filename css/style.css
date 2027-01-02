@@ -365,3 +365,5 @@ body.short .menu:has([data-a=rejoin]):has([data-a=tut])>.stack{grid-template-col
 @media(max-width:720px) and (max-height:370px){body.short:not(.narrow) #screen .menu>.lead{display:none}}
 /* paleidimo ženkliukas ant atrakinto slapto kodo: albumo kortelėje ir atidarytame lange (data-fx) */
 .eg[data-fx],.egp[data-fx]{position:relative}.eg[data-fx]::after{content:"";position:absolute;top:13px;right:13px;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--line);box-shadow:0 2px 0 var(--line);background:var(--brass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.500v11l9-5.500z' fill='%231a0d14' stroke='%231a0d14' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/24px no-repeat}
+/* slapto kodo scena salėje: meniu trumpam pasislepia, paspaudus bet kur ji nutraukiama */
+#cfx3{position:fixed;inset:0;z-index:58;cursor:pointer}body.fx3 #screen{opacity:0;pointer-events:none}body:not(.fx3) #screen{transition:opacity .25s}

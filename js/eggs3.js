@@ -36,6 +36,7 @@
     if (k === 'art' || k === 'code' || k === 'live') {
       if (dark) { fit(320, 220); x.fillStyle = '#0b0508'; x.fillRect(0, 0, 320, 220); x.restore(); return; }
       if (k === 'art') { fit(320, 220); x.beginPath(); x.rect(0, 0, 320, 220); x.clip(); E.f(G.eggTool(x), E.fps ? .35 : 0, 0); x.restore(); return; }
+      if (k === 'code' && G.CODE_ART && G.CODE_ART[E.id]) { fit(320, 220); G.CODE_ART[E.id](x); x.restore(); return; }
       if (k === 'code') { fit(320, 220); const q = G.eggTool(x); q.r('#12382f', 0, 0, 320, 220); q.r('#1d5a4a', 10, 10, 300, 200); q.t('#ffd98a', CT[E.id], 160, 112, 58, { m: 270 }); x.restore(); return; }
       const i = G.EGG_LIVE.indexOf(E), go = () => { fit(240, 165); x.drawImage(sheet, i % 4 * 240, Math.floor(i / 4) * 165, 240, 165, 0, 0, 240, 165); x.restore(); }; if (!sheet) { sheet = new Image(); sheet.src = G.img('img/eggs.jpg'); } if (sheet.complete && sheet.naturalWidth) go(); else sheet.addEventListener('load', go, { once: true }); return;
     }

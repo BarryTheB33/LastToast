@@ -1157,7 +1157,7 @@
       if (!S.paused) tickMini(dt); if (test) { test.t += dt / 1.35; $('tm').style.transform = `rotate(${Math.min(test.t, 1) * 180 - 90}deg)`; if (test.t >= 1) { test.t = 9; stopTest(); } }
     }
     if (view.gal && !document.querySelector('.gv')) view.guest(null); // langą pakeitė kas nors kitas, pvz., prasidėjęs raundas
-    view.focus = !!S.see || S.st === 'play' && !S.over && S.role !== 'spy'; view.blur = S.see ? S.bl : S.cfg && S.cfg.blur !== undefined ? S.cfg.blur : 50; if (S.party && S.st !== 'play' && S.p && S.role === 'spy') view.sc.id = S.p.id; if (view.mode === 'spy' && view.sc.id < 0) return;
+    view.crew = S.m ? [!!S.m.sn2, !!S.m.spt] : null; view.focus = !!S.see || S.st === 'play' && !S.over && S.role !== 'spy'; view.blur = S.see ? S.bl : S.cfg && S.cfg.blur !== undefined ? S.cfg.blur : 50; if (S.party && S.st !== 'play' && S.p && S.role === 'spy') view.sc.id = S.p.id; if (view.mode === 'spy' && view.sc.id < 0) return;
     view.shift = S.st === 'end' && view.w > view.h * 1.2 ? .19 : 0; view.lift = own() && view.mode === 'spy' && view.h < 480 ? .12 : 0; view.frame(dt); if (S.st === 'play' && !prac && !view.missing && !(S.role === 'sniper' && view.passing)) view.room.eggs.seen(view.cam, Math.min(dt, .1), G.eggGot);
   }
   addEventListener('resize', orient); const mo = new MutationObserver(() => { if ($('sq') && !$('sq').dataset.i) { $('sq').dataset.i = 1; $('sq').value = set.q; } }); mo.observe($('screen'), { childList: true });

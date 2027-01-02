@@ -710,7 +710,7 @@
   function box(el) { const r = el.getBoundingClientRect(); return rot ? { left: r.top, right: r.bottom, top: innerWidth - r.right, bottom: innerWidth - r.left, width: r.height, height: r.width } : r; }
   function orient() {
     const W = innerWidth, H = innerHeight, on = touch && W < H && W < 600 && ['brief', 'play', 'end', 'replay'].includes(S.st), k = W + 'x' + H + on; if (k === sz) return; sz = k; if (on && !rot) toast('Pasukite telefoną šonu'); rot = on; const w = on ? H : W, h = on ? W : H, b = document.body, d = document.documentElement.style;
-    d.setProperty('--vw', w / 100 + 'px'); d.setProperty('--vh', h / 100 + 'px'); b.classList.toggle('rot', on); b.classList.toggle('narrow', w <= 760 && w < h * 1.3); b.classList.toggle('short', h <= 480); if (view) view.resize();
+    d.setProperty('--vw', w / 100 + 'px'); d.setProperty('--vh', h / 100 + 'px'); b.classList.toggle('rot', on); b.classList.toggle('narrow', w <= 760 && w < h * 1.3); b.classList.toggle('short', h <= 480); fitMenu(); if (view) view.resize();
   }
   const cv = $('cv'), pts = new Map(); let moved = 0, pinch = 0;
   function look(dx, dy, f = 1) { if (held()) return; if (view.mode === 'sniper' && S.st === 'play') { if (view.snp.lock && view.snp.goal >= 0) { const n = performance.now(); if (n - slipT > 250) slip = 0; slipT = n; slip += Math.hypot(dx, dy); if (slip < 24) return; } /* netyčinis pelės krustelėjimas taikiklio nenumeta */ view.snp.lock = 0; view.snp.goal = -1; const k = view.snp.fov / 50 * .0011 * (.35 + set.sens / 50 * .9) * f; view.snp.yaw = cl(view.snp.yaw - dx * k, -1.15, 1.15); view.snp.pitch = cl(view.snp.pitch - dy * k, -.6, .45); } else if (view.mode === 'spy') { view.sc.yaw -= dx * .005; view.sc.pitch = cl(view.sc.pitch + dy * .004, .22, 1.25); } else { view.orb.auto = 0; view.orb.yaw -= dx * .005; view.orb.pitch = cl(view.orb.pitch + dy * .004, .06, 1.3); } }
@@ -830,7 +830,12 @@
       <div class="mg" role="group" aria-label="Su draugais"><h3>Su draugais</h3>${B('create', 'friends', 'Sukurti kambarį', old && !bk ? 'go big' : '')}${B('browse', 'eye', 'Rasti kambarį')}<form id="jf"><input id="jcode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Kodas" aria-label="Kambario kodas" value="${hs ? hs[1].toUpperCase() : ''}"><button class="btn">${ico('lock')}<span>Prisijungti</span></button></form></div>
       <div class="mg" role="group" aria-label="Vienam"><h3>Vienam</h3>${B('solo', 'robot', 'Prieš kompiuterį')}${B('daily', 'star', `Dienos iššūkis<small>${day.d === today() ? day.w ? 'Šiandien įveiktas' : 'Rytoj bus naujas' : 'Vienas bandymas'}</small>`)}</div>
       <div class="mu">${B('help', 'help', 'Kaip žaisti')}${B('stat', 'stat', 'Statistika')}${B('ach', 'trophy', 'Pasiekimai')}${B('eggs', 'egg', 'Easter eggai')}${B('opts', 'gear', 'Nustatymai')}</div>${B('upd', 'upd', updTxt(), G.upd.next ? 'upb nx' : 'upb')}</div>
-      <button class="ver" data-a="news" aria-label="Versija ${G.VER}. Kas naujo">${G.VER}</button></section>`);
+      <button class="ver" data-a="news" aria-label="Versija ${G.VER}. Kas naujo">${G.VER}</button></section>`); fitMenu();
+  }
+  // žemas kompiuterio langas: jei meniu netelpa, pirma sutankinamas (mid), po to išdėstomas dviem stulpeliais (low); telefonui galioja savi dydžiai
+  function fitMenu() {
+    const s = $('screen'), m = s.querySelector('section.menu'), b = document.body.classList; if (!m) return; m.classList.remove('mid', 'low'); if (b.contains('short') || b.contains('narrow')) return;
+    for (const k of ['mid', 'low']) { if (s.scrollHeight <= s.clientHeight) return; m.classList.remove('mid'); m.classList.add(k); }
   }
   // dienos iššūkis: visiems tą dieną ta pati salė ir svečiai, vienas bandymas snaiperiu
   const today = () => { const d = new Date(); return d.getFullYear() * 10000 + d.getMonth() * 100 + 100 + d.getDate(); }, day = store.get('day', { d: 0, w: 0, t: 0, run: 0 });

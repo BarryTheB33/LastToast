@@ -344,7 +344,8 @@
     screen(`<section class="sts">${head('Statistika', 'menu', P.since && ent.length ? `<p class="quiet">Nuo ${new Date(P.since).toLocaleDateString('lt-LT')}</p>` : '')}${ent.length ? `<div class="stf">${seg('sr', R, [['all', 'Bendrai'], ['spy', 'Šnipas'], ['sniper', 'Snaiperis']], 'Rolė')}${seg('so', O, [['any', 'Visi varžovai'], ['h', 'Žmonės'], ['ai', 'Kompiuteris']], 'Varžovai')}</div>` : ''}${h}</section>`, true);
   }
   // ---------- easter eggų albumas: detalė atrakinama tada, kai raunde pasirodo žaidėjo ekrane ----------
-  const eggs = store.get('eggs', {}), eggN = () => G.EGG_KIND.reduce((s, [k]) => s + G.eggSet(k).filter(E => eggs[k + ':' + E.id]).length, 0), fresh = [];
+  const eggs = store.get('eggs', {}); if (!eggs['live:dino'] && ['dinog', 'dinou', 'dinol', 'dinoz'].some(i => eggs['live:' + i])) { eggs['live:dino'] = 1; store.set('eggs', eggs); } // keturi dinozauro radiniai sujungti į vieną
+  const eggN = () => G.EGG_KIND.reduce((s, [k]) => s + G.eggSet(k).filter(E => eggs[k + ':' + E.id]).length, 0), fresh = [];
   G.eggGot = id => { if (eggs[id]) return; eggs[id] = 1; store.set('eggs', eggs); if (S.st === 'play') fresh.push(id); else if (S.st === 'eggs') setTimeout(() => S.st === 'eggs' && eggScreen(), 0); };
   const eggOf = id => { const [k, i] = id.split(':'); return [k, G.eggSet(k).find(E => E.id === i)]; };
   function eggNews() { if (!fresh.length) return; const L = fresh.splice(0).map(id => G.eggName(...eggOf(id))); setTimeout(() => toast((L.length > 1 ? 'Nauji easter eggai albume: ' : 'Naujas easter eggas albume: ') + L.join(', '), 'great'), 4200); }
@@ -1083,7 +1084,9 @@
     if (k === 'blur') S.bl = v; const o = $('screen').querySelector(`[data-slo="${k}"]`); if (o) o.textContent = SLD[k][4](v); if (k === 'of') { const e = $('screen').querySelector('[data-sl=need]'); if (e) { const q = Math.min(cfg.need, v); e.max = v; e.value = q; e.disabled = v < 2; $('screen').querySelector('[data-slo=need]').textContent = q; } } if (!done) return;
     cfg[k] = k === 'hints' ? hVal(v) : v; cfg.need = Math.min(cfg.need, cfg.of); save(); if (k === 'of' && $('msb')) $('msb').outerHTML = msHtml(cfg); if (host && S.st === 'lobby') { host.cfg = cleanCfg(cfg); host.publish(); }
   }
-  let att = null; function attract() { S.see = 0; att = new G.Sim(Math.floor(Math.random() * 1e9), { map: cfg.map, guests: 21, need: 1, of: 0, time: 1e6 }, { aiSpy: 1 }); view.load({ seed: att.seed, map: att.map, looks: att.looks, plain: 1, missions: [], statues: att.statues }); view.mode = 'orbit'; view.orb = { yaw: .3, pitch: .3, d: 8, x: view.w > view.h * 1.2 ? -2 : 0, y: view.w > view.h * 1.2 ? 1.2 : -1.8, z: 0, auto: 1, follow: -1 }; view.ringId = -1; view.setLaser(null); for (let i = 0; i < 200; i++) att.tick(1 / 30); view.push(att.snap(true)); }
+  // albumo peržiūrai: dabartinė meniu salė ir jos grąžinimas su tais pačiais svečiais
+  const hallOf = () => ({ seed: att.seed, map: att.map, looks: att.looks, plain: 1, missions: [], statues: att.statues }); G.menuHall = { get: () => att && !S.party && !S.net ? hallOf() : null, back: p => { if (!att || S.party) return; view.load(p); view.mode = 'orbit'; view.ringId = -1; view.setLaser(null); view.push(att.snap(true)); } };
+  let att = null; function attract() { S.see = 0; att = new G.Sim(Math.floor(Math.random() * 1e9), { map: cfg.map, guests: 21, need: 1, of: 0, time: 1e6 }, { aiSpy: 1 }); view.load(hallOf()); view.mode = 'orbit'; view.orb = { yaw: .3, pitch: .3, d: 8, x: view.w > view.h * 1.2 ? -2 : 0, y: view.w > view.h * 1.2 ? 1.2 : -1.8, z: 0, auto: 1, follow: -1 }; view.ringId = -1; view.setLaser(null); for (let i = 0; i < 200; i++) att.tick(1 / 30); view.push(att.snap(true)); }
 
   $('screen').addEventListener('click', e => {
     const kb = e.target.closest('[data-ks]'); if (kb) { const [a, i] = kb.dataset.ks.split(':'); cap = [a, +i]; return keyScreen(kb.dataset.ks); }
@@ -1122,7 +1125,7 @@
     if (prac) { const p = prac; if (!view.missing || (p.w = (p.w || 0) + dt) > 15) p.look && !p.free ? demoTick(p, dt) : p.host.tick(dt); if (!S.net) return; }
     if (host && !(S.paused && !S.net)) { const gone = S.party ? view.missing : 0; if (gone && host.ph === 'play' && (S.hold = (S.hold || 0) + dt) < 20) { S.ld = 1; link(`Svečiai renkasi: ${S.party.looks.length - gone} iš ${S.party.looks.length}…`); } else { if (S.ld) { S.ld = 0; link(''); } const z = host.ph === 'play' && host.still(); if (z !== !!host.pz) { host.pz = z; host.publish(); } crewOn(host); if (host.tk || !z && !(S.away && host.ph === 'play')) { if (!host.tk && (S.les || S.crew)) (S.les || S.crew).tick(Math.min(dt, .5)); host.tick(dt); } } if (S.net && host.ph !== 'lobby') relay(); if (S.net && host && (host.ph === 'end' || host.ph === 'lobby') && (host.back || host.more)) trim(); if (S.net && net.chief) { giveBack(); if (!host) return; } if (S.away && Date.now() - S.away > ([host.roles.spy, host.roles.snp].some(id => net.left && net.left.has(id)) ? 3000 : 30000) && (host.ph === 'rep' || host.ph === 'end')) { S.away = 0; if ($('rep')) endReplay(true); host.lobby('Žaidėjas paliko partiją.'); assign(); host.publish(); onState({ m: S.m }); } }
     else if (S.net && !host && S.gone && Date.now() - S.gone > (S.st === 'join' ? 20000 : 30000)) { const j = S.st === 'join', c = S.code; quit(); if (j) none(c); else toast('Kambario savininkas išėjo'); }
-    if (!host || host.ph === 'lobby') { if (att && !S.party) { att.tick(Math.min(dt, .1)); view.push(att.snap(true)); } }
+    if (!host || host.ph === 'lobby') { if (att && !S.party && !G.eggFx.on) { att.tick(Math.min(dt, .1)); view.push(att.snap(true)); } }
   }
   function passHud() { // judantis užstojimas: garsas iš anksto ir trumpas pranešimas po laikrodžiu
     const q = S.over ? null : view.passing, e = $('pass'), id = q && q.id; if (q && S.pid !== S.rid + '.' + id) { S.pid = S.rid + '.' + id; G.audio.pass(q.p.k, G.PASS_WARN + q.p.d); }
